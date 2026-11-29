@@ -1,6 +1,8 @@
 package com.amy.sunpalaceartspace.service.impl;
 
 import com.amy.common.core.utils.DateUtils;
+import com.amy.common.log.diff.LogDiffHolder;
+import com.amy.common.log.diff.OperateDiff;
 import com.amy.common.security.utils.SecurityUtils;
 import com.amy.sunpalaceartspace.domain.entity.ProjectReservationConfig;
 import com.amy.sunpalaceartspace.domain.entity.Projects;
@@ -171,6 +173,8 @@ public class ProjectsServiceImpl extends ServiceImpl<ProjectsMapper, Projects> i
         boolean b = updateById(projects);
 
         if(b) {
+            // 记录字段级变更差异，供操作日志「变更对比」展示（失败不影响业务）
+            recordUpdateDiff(record, projects);
             // 用值比较（Objects.equals）判断时段参数是否真的变了：
             // 原代码用 `!=` 做 String 引用比较，内容相同但引用不同的字符串会误判为「已修改」，
             // 在硬删除场景下会误删全部配置，必须改成值比较。
@@ -201,6 +205,93 @@ public class ProjectsServiceImpl extends ServiceImpl<ProjectsMapper, Projects> i
         LambdaQueryWrapper<Projects> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         lambdaQueryWrapper.eq(Projects::getProjectId, projectId);
         return this.baseMapper.selectOne(lambdaQueryWrapper);
+    }
+
+    /**
+     * 记录项目修改的字段级变更差异（LogDiffHolder → LogAspect → sys_oper_log.oper_param）。
+     *
+     * <p>新值为 null 表示表单未提交该字段（updateById 会跳过 null 列），视为未修改不记录；
+     * 任何异常仅记 warn 日志，不影响业务更新本身。</p>
+     */
+    private void recordUpdateDiff(Projects before, Projects after) {
+        try {
+            if (before == null || after == null) {
+                return;
+            }
+            OperateDiff diff = OperateDiff.of(before.getProjectName())
+                    .addIfChanged("projectName", "项目名称", before.getProjectName(), after.getProjectName(), OperateDiff.TYPE_TEXT)
+                    .addIfChanged("coverArtUrl", "封面图", before.getCoverArtUrl(), after.getCoverArtUrl(), OperateDiff.TYPE_TEXT)
+                    .addIfChanged("status", "展示状态", before.getStatus(), after.getStatus(),
+                            projectStatusText(before.getStatus()), projectStatusText(after.getStatus()), OperateDiff.TYPE_BOOL)
+                    .addIfChanged("sort", "排序", before.getSort(), after.getSort(), OperateDiff.TYPE_NUMBER)
+                    .addIfChanged("cutOffTime", "预约截止", before.getCutOffTime(), after.getCutOffTime(), OperateDiff.TYPE_TIME)
+                    .addIfChanged("reservationStartTime", "开始时间", before.getReservationStartTime(),
+                            after.getReservationStartTime(), OperateDiff.TYPE_TIME)
+                    .addIfChanged("reservationEndTime", "结束时间", before.getReservationEndTime(),
+                            after.getReservationEndTime(), OperateDiff.TYPE_TIME)
+                    .addIfChanged("reservationIntervalSecond", "预约间隔", before.getReservationIntervalSecond(),
+                            after.getReservationIntervalSecond(),
+                            minuteText(before.getReservationIntervalSecond()), minuteText(after.getReservationIntervalSecond()),
+                            OperateDiff.TYPE_NUMBER)
+                    .addIfChanged("reservationStaySecond", "停留时长", before.getReservationStaySecond(),
+                            after.getReservationStaySecond(),
+                            secondText(before.getReservationStaySecond()), secondText(after.getReservationStaySecond()),
+                            OperateDiff.TYPE_NUMBER)
+                    .addIfChanged("reservationCount", "时段人数", before.getReservationCount(), after.getReservationCount(),
+                            unitText(before.getReservationCount(), "人"), unitText(after.getReservationCount(), "人"),
+                            OperateDiff.TYPE_NUMBER)
+                    .addIfChanged("travelerCount", "随行人数", before.getTravelerCount(), after.getTravelerCount(),
+                            unitText(before.getTravelerCount(), "人"), unitText(after.getTravelerCount(), "人"),
+                            OperateDiff.TYPE_NUMBER)
+                    .addIfChanged("advanceReservationDays", "提前天数", before.getAdvanceReservationDays(),
+                            after.getAdvanceReservationDays(),
+                            unitText(before.getAdvanceReservationDays(), "天"), unitText(after.getAdvanceReservationDays(), "天"),
+                            OperateDiff.TYPE_NUMBER)
+                    .addIfChanged("maxMonthlyReservationCount", "每月最多预约", before.getMaxMonthlyReservationCount(),
+                            after.getMaxMonthlyReservationCount(),
+                            unitText(before.getMaxMonthlyReservationCount(), "次"), unitText(after.getMaxMonthlyReservationCount(), "次"),
+                            OperateDiff.TYPE_NUMBER)
+                    .addIfChanged("maxMonthlyCancellationCount", "每月取消限制", before.getMaxMonthlyCancellationCount(),
+                            after.getMaxMonthlyCancellationCount(),
+                            unitText(before.getMaxMonthlyCancellationCount(), "次"), unitText(after.getMaxMonthlyCancellationCount(), "次"),
+                            OperateDiff.TYPE_NUMBER)
+                    .addIfChanged("reservationFrequencyDays", "预约频率限制", before.getReservationFrequencyDays(),
+                            after.getReservationFrequencyDays(),
+                            unitText(before.getReservationFrequencyDays(), "天"), unitText(after.getReservationFrequencyDays(), "天"),
+                            OperateDiff.TYPE_NUMBER)
+                    .addIfChanged("reservationNotes", "预约须知", before.getReservationNotes(), after.getReservationNotes(),
+                            stripHtml(before.getReservationNotes()), stripHtml(after.getReservationNotes()), OperateDiff.TYPE_RICH);
+            if (!diff.isEmpty()) {
+                LogDiffHolder.set(diff);
+            }
+        } catch (Exception e) {
+            log.warn("记录项目变更差异失败: projectId:{}", after != null ? after.getProjectId() : null, e);
+        }
+    }
+
+    /** 项目状态展示文案（1=正常→展示，其余→隐藏） */
+    private String projectStatusText(String status) {
+        return ProjectStatus.NORMAL.getCode().equals(status) ? "展示" : "隐藏";
+    }
+
+    private String minuteText(Integer second) {
+        return second == null ? null : second / 60 + " 分钟";
+    }
+
+    private String secondText(Integer second) {
+        return second == null ? null : second + " 秒";
+    }
+
+    private String unitText(Integer value, String unit) {
+        return value == null ? null : value + " " + unit;
+    }
+
+    /** 富文本剔除 HTML 标签后用于差异展示 */
+    private String stripHtml(String html) {
+        if (!StringUtils.hasText(html)) {
+            return html;
+        }
+        return html.replaceAll("<[^>]+>", "").replace("&nbsp;", " ").trim();
     }
 
     @Override
