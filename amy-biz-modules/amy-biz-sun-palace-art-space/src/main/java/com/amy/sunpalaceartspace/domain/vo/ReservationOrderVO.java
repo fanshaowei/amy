@@ -24,7 +24,6 @@ import lombok.Data;
 public class ReservationOrderVO {
 
     /** 预约订单ID */
-    @Excel(name = "预约订单ID", cellType = ColumnType.NUMERIC)
     private Long reservationOrderId;
 
     /** 预约单号 */
@@ -32,23 +31,24 @@ public class ReservationOrderVO {
     private String reservationNum;
 
     /** 预约项目ID */
-    @Excel(name = "项目ID", cellType = ColumnType.NUMERIC)
     private Long projectId;
 
     /** 预约项目名称 */
     @Excel(name = "预约项目")
     private String projectName;
 
+    /** 预约人数 */
+    @Excel(name = "人数", cellType = ColumnType.NUMERIC)
+    private Integer guestsNum;
+
     /** 预约会员ID（关联 biz_spas_reservation_user.reservation_user_id） */
-    @Excel(name = "会员ID", cellType = ColumnType.NUMERIC)
     private Long reservationUserId;
 
     /** 会员真实姓名（来自 biz_spas_reservation_user.name） */
-    //@Excel(name = "会员姓名")
     private String reservationUserName;
 
     /** 预约人姓名 */
-    @Excel(name = "姓名")
+    @Excel(name = "预约人")
     private String name;
 
     /** 联系电话 */
@@ -62,10 +62,6 @@ public class ReservationOrderVO {
     /** 证件号码 */
     @Excel(name = "证件号码")
     private String idNum;
-
-    /** 预约人数 */
-    @Excel(name = "人数", cellType = ColumnType.NUMERIC)
-    private Integer guestsNum;
 
     /** 预约时间 */
     @Excel(name = "预约时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
@@ -82,7 +78,6 @@ public class ReservationOrderVO {
     /**
      * 状态中文名（{@link ReservationOrderStatus#name}），优先返回此字段给前端展示。
      */
-    @Excel(name = "状态名称")
     private String reservationStatusName;
 
     /**
@@ -104,16 +99,8 @@ public class ReservationOrderVO {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date cancelTime;
 
-    /** 订单来源码（1小程序预约 2后台手动添加，见 {@link OrderSource}） */
-    @Excel(name = "订单来源", readConverterExp = "1=小程序预约,2=后台手动添加")
-    private Integer orderSource;
-
     /** 订单来源中文名（由 {@link #fillOrderSourceName()} 装配，不参与 Excel 导出） */
     private String orderSourceName;
-
-    /** 创建时间 */
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    private Date createTime;
 
     /**
      * 预约随行人身份信息（数组列表）。
@@ -133,6 +120,15 @@ public class ReservationOrderVO {
      */
     @Excel(name = "随行人信息", width = 50, wrapText = true)
     private String compUsersText;
+
+    /** 订单来源码（1小程序预约 2后台手动添加，见 {@link OrderSource}） */
+    @Excel(name = "订单来源", readConverterExp = "1=小程序预约,2=后台手动添加")
+    private Integer orderSource;
+
+    /** 创建时间 */
+    @Excel(name = "创建时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private Date createTime;
 
     /**
      * 查询订单时才会生成的核销码
