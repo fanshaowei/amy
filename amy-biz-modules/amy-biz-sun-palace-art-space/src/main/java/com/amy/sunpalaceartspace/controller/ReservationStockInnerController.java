@@ -2,6 +2,7 @@ package com.amy.sunpalaceartspace.controller;
 
 import com.amy.common.core.domain.R;
 import com.amy.common.security.annotation.InnerAuth;
+import com.amy.sunpalaceartspace.service.IProjectsService;
 import com.amy.sunpalaceartspace.service.IReservationOrderService;
 import com.amy.sunpalaceartspace.timetask.ReservationStockTask;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,12 +22,15 @@ public class ReservationStockInnerController
 {
     private final ReservationStockTask reservationStockTask;
     private final IReservationOrderService reservationOrderService;
+    private final IProjectsService projectsService;
 
     public ReservationStockInnerController(ReservationStockTask reservationStockTask,
-                                           IReservationOrderService reservationOrderService)
+                                           IReservationOrderService reservationOrderService,
+                                           IProjectsService projectsService)
     {
         this.reservationStockTask = reservationStockTask;
         this.reservationOrderService = reservationOrderService;
+        this.projectsService = projectsService;
     }
 
     @InnerAuth

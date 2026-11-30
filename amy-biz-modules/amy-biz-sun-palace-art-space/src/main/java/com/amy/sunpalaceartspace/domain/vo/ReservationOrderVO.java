@@ -38,7 +38,7 @@ public class ReservationOrderVO {
     private String projectName;
 
     /** 预约人数 */
-    @Excel(name = "人数", cellType = ColumnType.NUMERIC)
+    @Excel(name = "预约人数", cellType = ColumnType.NUMERIC)
     private Integer guestsNum;
 
     /** 预约会员ID（关联 biz_spas_reservation_user.reservation_user_id） */

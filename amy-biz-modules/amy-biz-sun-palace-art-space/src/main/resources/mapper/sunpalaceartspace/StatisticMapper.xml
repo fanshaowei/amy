@@ -4,30 +4,63 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.amy.sunpalaceartspace.mapper.StatisticMapper">
 
+    <!-- 预约趋势：总量 / 核销量 / 过期量 / 取消量 -->
     <resultMap type="com.amy.sunpalaceartspace.domain.vo.DashboardTrendItemVO" id="TrendItemResult">
+        <result property="date" column="stat_date"/>
+        <result property="reserveTotalCnt" column="reserve_total_cnt"/>
+        <!-- 预订总人数（含随行），仅用于「今日预约人数」的环比；趋势图仍展示订单量 reserveTotalCnt -->
+        <result property="reserveTotalUserCnt" column="reserve_total_user_cnt"/>
+        <result property="reserveVerifyCnt" column="reserve_verify_cnt"/>
+        <result property="reserveExpireCnt" column="reserve_expire_cnt"/>
+        <result property="reserveCancelCnt" column="reserve_cancel_cnt"/>
+    </resultMap>
+
+    <!-- 用户增长趋势：只有单一数量，沿用通用 count 字段 -->
+    <resultMap type="com.amy.sunpalaceartspace.domain.vo.DashboardTrendItemVO" id="UserTrendResult">
         <result property="date" column="stat_date"/>
         <result property="count" column="cnt"/>
     </resultMap>
 
-    <!--
-        索引友好约定：
-        1. where 条件中的时间列一律裸列 + 左闭右开区间（>= start 且 < end），
-           绝不对列套 date() / DATE_FORMAT() / date_add() —— 对列做运算会让 B+ 树索引失效，退化为全表扫描。
-        2. 时间边界由 Service 层计算后以参数传入，避免依赖数据库会话时区（curdate()）。
-        3. select / group by 中出现的 date(...) 只作用于查询结果，不影响索引使用（range scan 仍走索引）。
-           配套索引见 sql/amy_spas_statistic_index.sql。
-    -->
+    <!-- 预约时段满员率：time 为预约时段，rate 为 0~100 的百分比，status 为库存状态（2=手动关闭），sold_out_time 为售罄时间 -->
+    <resultMap type="com.amy.sunpalaceartspace.domain.vo.DashboardStockRateVO" id="StockRateResult">
+        <result property="time" column="stat_time"/>
+        <result property="rate" column="occupancy_rate"/>
+        <result property="status" column="stock_status"/>
+        <result property="soldOutTime" column="sold_out_time"/>
+        <result property="reservationCount" column="reservation_count"/>
+        <result property="reservedCount" column="reserved_count"/>
+    </resultMap>
 
-    <!-- 今日预约人数 -->
+    <!--
+        今日预订订单总量。口径与「历史预约总订单」「近30天预订趋势」一致：
+        只统计 0待核销/1已核销/2已过期/3已取消，排除 4预约中（未真正生成订单）和 -1预约失败。
+    -->
     <select id="selectTodayReservationCount" resultType="java.lang.Long">
         select count(*)
         from biz_spas_reservation_order
         where del_flag = '0'
+          and reservation_status in ('0', '1', '2', '3')
           and reservation_time &gt;= #{start}
           and reservation_time &lt; #{end}
     </select>
 
-    <!-- 今日核销人数 -->
+    <!--
+        今日预约人数（含随行）。guests_num 已是「预约人本人 + 随行数」，
+        必须 sum 求和；count(guests_num) 只统计非空订单行数，等于订单数，不是人数。
+        历史数据 guests_num 为 null 时兜底按预约人本人 1 人计。
+        状态口径必须与近30天趋势 reserve_total_user_cnt 一致（排除 4 / -1），
+        否则卡片值与环比取到的昨日值口径不同，环比会失真。
+    -->
+    <select id="selectTodayReservationUserCount" resultType="java.lang.Long">
+        select ifnull(sum(ifnull(guests_num, 1)), 0)
+        from biz_spas_reservation_order
+        where del_flag = '0'
+          and reservation_status in ('0', '1', '2', '3')
+          and reservation_time &gt;= #{start}
+          and reservation_time &lt; #{end}
+    </select>
+
+    <!-- 今日核销订单数 -->
     <select id="selectTodayVerifyCount" resultType="java.lang.Long">
         select count(*)
         from biz_spas_reservation_order
@@ -37,20 +70,54 @@
           and verify_time &lt; #{end}
     </select>
 
-    <!-- 明日预约人数 -->
-    <select id="selectTomorrowReservationCount" resultType="java.lang.Long">
+    <!-- 今日取消订单量 -->
+    <select id="selectTodayCancelCount" resultType="java.lang.Long">
         select count(*)
         from biz_spas_reservation_order
         where del_flag = '0'
+        and reservation_status = '3'
+        and cancel_time &gt;= #{start}
+        and cancel_time &lt; #{end}
+    </select>
+
+    <!--
+        昨日过期订单量。
+        定时任务在次日凌晨把前一天未核销的订单置为 reservation_status=2，只更新 update_time、
+        不写 cancel_time，所以「昨日过期」按预约日期统计：reservation_time 落在昨日且状态为已过期。
+        口径与近30天趋势 reserve_expire_cnt 一致，卡片环比才不会错位；
+        同时 reservation_time 上有 (del_flag, reservation_time) 索引，比按 update_time 过滤更快。
+    -->
+    <select id="selectYesterdayExpireCount" resultType="java.lang.Long">
+        select count(*)
+        from biz_spas_reservation_order
+        where del_flag = '0'
+          and reservation_status = '2'
           and reservation_time &gt;= #{start}
           and reservation_time &lt; #{end}
     </select>
 
-    <!-- 预约总数（无时间过滤，走最小二级索引全索引扫描） -->
-    <select id="selectTotalReservationCount" resultType="java.lang.Long">
-        select count(*)
+    <!-- 明日预约人数（与今日口径一致：含随行、按 guests_num 求和、排除 4 / -1） -->
+    <select id="selectTomorrowReservationUserCount" resultType="java.lang.Long">
+        select ifnull(sum(ifnull(guests_num, 1)), 0)
         from biz_spas_reservation_order
         where del_flag = '0'
+          and reservation_status in ('0', '1', '2', '3')
+          and reservation_time &gt;= #{start}
+          and reservation_time &lt; #{end}
+    </select>
+
+    <!--
+        历史预约总人数（无时间过滤，含随行）。
+        guests_num 已是「预约人本人 + 随行数」，必须 sum 求和；count(guests_num) 只数订单行。
+        历史数据 guests_num 为 null 时兜底按预约人本人 1 人计。
+        与近30天预订人数趋势口径一致：只统计 0待核销/1已核销/2已过期/3已取消，
+        排除 4预约中（未真正生成订单）和 -1预约失败。
+    -->
+    <select id="selectTotalReservationUserCount" resultType="java.lang.Long">
+        select ifnull(sum(ifnull(guests_num, 1)), 0)
+        from biz_spas_reservation_order
+        where del_flag = '0'
+          and reservation_status in ('0', '1', '2', '3')
     </select>
 
     <!-- 今日新增会员 -->
@@ -69,20 +136,8 @@
         where del_flag = '0'
     </select>
 
-    <!-- 近30天预约趋势 -->
-    <select id="selectLast30DaysReservationTrend" resultMap="TrendItemResult">
-        select date(reservation_time) as stat_date,
-               count(*) as cnt
-        from biz_spas_reservation_order
-        where del_flag = '0'
-          and reservation_time &gt;= #{start}
-          and reservation_time &lt; #{end}
-        group by date(reservation_time)
-        order by stat_date asc
-    </select>
-
     <!-- 近30天用户增长趋势 -->
-    <select id="selectLast30DaysUserTrend" resultMap="TrendItemResult">
+    <select id="selectLast30DaysUserTrend" resultMap="UserTrendResult">
         select date(create_time) as stat_date,
                count(*) as cnt
         from biz_spas_reservation_user
@@ -91,5 +146,52 @@
           and create_time &lt; #{end}
         group by date(create_time)
         order by stat_date asc
+    </select>
+
+    <!--
+        近30天预订趋势。注意这里按「预约日期」分组（reservation_time），
+        总量口径与「预订总数」卡片一致：排除 4预约中 / -1预约失败；
+        核销、过期、取消是当天预约里的最终状态，不是状态变更发生日。
+    -->
+    <select id="selectLast30DaysReservationTrend" resultMap="TrendItemResult">
+        select date(reservation_time) as stat_date,
+               sum(case when reservation_status in ('0', '1', '2', '3') then 1 else 0 end) as reserve_total_cnt,
+               sum(case when reservation_status in ('0', '1', '2', '3') then ifnull(guests_num, 1) else 0 end) as reserve_total_user_cnt,
+               sum(case when reservation_status = '1' then 1 else 0 end) as reserve_verify_cnt,
+               sum(case when reservation_status = '2' then 1 else 0 end) as reserve_expire_cnt,
+               sum(case when reservation_status = '3' then 1 else 0 end) as reserve_cancel_cnt
+        from biz_spas_reservation_order
+        where del_flag = '0'
+          and reservation_time &gt;= #{start}
+          and reservation_time &lt; #{end}
+        group by date(reservation_time)
+        order by stat_date asc
+    </select>
+
+    <!--
+        指定日期各预约时段满员率：横轴是 reservation_time（精确到时段），
+        同一时段有多个项目时合并为 sum(reserved_count) / sum(release_count)。
+        手动设置不可预约(status=2)的时段也一并输出，同时返回 stock_status 供前端标识；
+        这类时段 release_count=0，occupancy_rate 返回 null，前端不能画成 0% 满员率。
+        status 用 max 聚合：同一时段只要有一个项目被手动关闭，整段标为手动关闭；
+        sold_out_time 用 min 聚合取最早售罄时间，未售罄返回 null。
+        where 用裸列半开区间走 idx_stock_del_status_time；date_format 只作用于输出列，不影响索引。
+    -->
+    <select id="selectLast30DaysStockRate" resultMap="StockRateResult">
+        select date_format(reservation_time, '%Y-%m-%d %H:%i') as stat_time,
+               max(status) as stock_status,
+               date_format(min(sold_out_time), '%Y-%m-%d %H:%i:%s') as sold_out_time,
+               sum(reservation_count) as reservation_count,
+               sum(reserved_count) as reserved_count,
+               case when sum(release_count) &gt; 0
+                    then round(sum(reserved_count) * 100.0 / sum(release_count), 1)
+                    else null end as occupancy_rate
+        from biz_spas_reservation_stock
+        where del_flag = '0'
+          and status in ('0', '1', '2')
+          and reservation_time &gt;= #{start}
+          and reservation_time &lt; #{end}
+        group by reservation_time
+        order by reservation_time asc
     </select>
 </mapper>

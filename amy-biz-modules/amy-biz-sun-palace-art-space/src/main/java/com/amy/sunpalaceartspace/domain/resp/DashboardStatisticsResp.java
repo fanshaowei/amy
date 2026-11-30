@@ -14,17 +14,26 @@ import lombok.Data;
 @Data
 public class DashboardStatisticsResp {
 
-    /** 今日预约人数 */
+    /** 今日预订订单量（按预约日期统计，不含预约中/预约失败） */
     private Long todayReservationCount;
 
-    /** 今日核销人数 */
+    /** 今日预约人数（含随行，按 guests_num 求和；不含预约中/预约失败） */
+    private Long todayReservationUserCount;
+
+    /** 今日核销订单量 */
     private Long todayVerifyCount;
 
-    /** 明日预约人数 */
-    private Long tomorrowReservationCount;
+    /** 今日取消订单量 */
+    private Long todayCancelCount;
 
-    /** 预约总数 */
-    private Long totalReservationCount;
+    /** 昨日过期订单量（按预约日期统计，次日凌晨定时任务置为过期） */
+    private Long yesterdayExpireCount;
+
+    /** 明日预约人数（含随行，按 guests_num 求和） */
+    private Long tomorrowReservationUserCount;
+
+    /** 历史预约总人数（含随行，按 guests_num 求和） */
+    private Long totalReservationUserCount;
 
     /** 今日新增会员 */
     private Long todayNewUserCount;
