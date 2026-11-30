@@ -62,6 +62,12 @@ public class ReservationOrderServiceImpl extends ServiceImpl<ReservationOrderMap
     private final IUserIdentityService userIdentityService;
 
     @Override
+    public Long selectReservationUserCount()
+    {
+        return baseMapper.selectReservationUserCount();
+    }
+
+    @Override
     public IPage<ReservationOrderVO> selectReservationOrderList(Page<ReservationOrderVO> page, ReservationOrderReq req)
     {
         ReservationOrder order = convertToEntity(req);

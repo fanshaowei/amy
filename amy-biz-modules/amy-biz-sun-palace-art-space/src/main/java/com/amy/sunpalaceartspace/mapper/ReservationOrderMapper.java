@@ -24,6 +24,14 @@ import java.util.List;
 public interface ReservationOrderMapper extends BaseMapper<ReservationOrder> {
 
     /**
+     * 预约总人数（预约人本人 + 随行，按 guests_num 求和）。
+     * 口径与顶部状态统计卡一致：只统计四种常规状态，排除预约中/预约失败。
+     *
+     * @return 人数
+     */
+    Long selectReservationUserCount();
+
+    /**
      * 分页查询预约订单列表（含项目名称、会员姓名）。
      * <p>
      * 第一个参数必须是 MP 的 Page 对象：PaginationInnerInterceptor 只有在方法入参里发现 IPage

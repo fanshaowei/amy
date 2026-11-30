@@ -138,6 +138,9 @@ export interface ManualOrderPayload {
 
 export const listOrders = (params: Record<string, unknown>) =>
     request<SpasTableResponse<ReservationOrderRecord>>('/spas/reservation/order/list', {params});
+/** 预约总人数（预约人 + 随行，按 guests_num 求和；口径同顶部状态统计卡） */
+export const getReservationUserCount = () =>
+    request<RuoYiResponse<number>>('/spas/reservation/order/user-count');
 export const getOrder = (reservationOrderId: number) =>
     request<RuoYiResponse<ReservationOrderRecord>>(`/spas/reservation/order/${reservationOrderId}`);
 

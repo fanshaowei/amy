@@ -56,6 +56,15 @@ public class ReservationOrderController extends BaseController {
     }
 
     /**
+     * 预约总人数（预约人本人 + 随行，按 guests_num 求和）
+     */
+    @RequiresPermissions("sunpalaceartspace:reservationOrder:list")
+    @GetMapping("/user-count")
+    public R<Long> userCount() {
+        return R.ok(reservationOrderService.selectReservationUserCount());
+    }
+
+    /**
      * 导出预约订单列表
      */
     @RequiresPermissions("sunpalaceartspace:reservationOrder:export")

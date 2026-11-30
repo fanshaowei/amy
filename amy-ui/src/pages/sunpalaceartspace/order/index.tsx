@@ -28,7 +28,7 @@ import PageHero from '@/components/PageHero';
 import {PermissionButton} from '@/components/PermissionButton';
 import {downloadFile} from '@/utils/download';
 import {pruneQueryParams} from '@/utils/exportParams';
-import {cancelOrder, deleteOrders, getOrderSourceName, getOrderStatusName, getOrderVerifyCode, listOrders} from '@/services/sunpalaceartspace/order';
+import {cancelOrder, deleteOrders, getOrderSourceName, getOrderStatusName, getOrderVerifyCode, getReservationUserCount, listOrders} from '@/services/sunpalaceartspace/order';
 import type {CompUser, ReservationOrderRecord} from '@/services/sunpalaceartspace/order';
 import {ManualOrderModal} from './ManualOrderModal';
 import {OrderQrcodeModal} from './OrderQrcodeModal';
@@ -168,6 +168,8 @@ export default function OrderPage() {
     const pageSizeRef = useRef(10);
     const [activeStatus, setActiveStatus] = useState('');
     const [counts, setCounts] = useState<Record<string, number>>({});
+    /** 预约总人数（预约人 + 随行），与顶部状态卡同为全量统计，不受列表筛选影响 */
+    const [totalUserCount, setTotalUserCount] = useState<number>();
     const [personOpen, setPersonOpen] = useState(false);
     const [persons, setPersons] = useState<PersonRow[]>([]);
     const [orderNum, setOrderNum] = useState('');
@@ -198,6 +200,10 @@ export default function OrderPage() {
         }))).then(() => {
             setUpdatedAt(`${pad(new Date().getHours())}:${pad(new Date().getMinutes())}`);
         });
+        // 预约人数单独取（按 guests_num 求和），失败时留 '-' 不误导
+        void getReservationUserCount()
+            .then(res => setTotalUserCount(res?.data ?? 0))
+            .catch(() => setTotalUserCount(undefined));
     }, []);
 
     useEffect(() => {
@@ -390,14 +396,27 @@ export default function OrderPage() {
         ]
     }];
 
-    const statItems: StatFilterItem[] = STATUS_ITEMS.map(item => ({
-        key: item.key,
-        label: item.label,
-        value: counts[item.key],
-        icon: item.icon,
-        color: item.color,
-        background: item.background
-    }));
+    const statItems: StatFilterItem[] = [
+        // 预约人数是人数维度（预约人 + 随行），不是订单状态，故为不可点击的纯统计卡
+        {
+            key: '__users__',
+            label: '预约人数',
+            value: totalUserCount,
+            sub: '人',
+            icon: <TeamOutlined/>,
+            color: '#0ea5e9',
+            background: '#e6f6fe',
+            clickable: false
+        },
+        ...STATUS_ITEMS.map(item => ({
+            key: item.key,
+            label: item.label,
+            value: counts[item.key],
+            icon: item.icon,
+            color: item.color,
+            background: item.background
+        }))
+    ];
 
     return <PageContainer pageHeaderRender={false}
                           token={{paddingInlinePageContainerContent: 0, paddingBlockPageContainerContent: 0}}>

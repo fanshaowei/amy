@@ -98,6 +98,18 @@
     </sql>
 
     <!--
+        预约总人数（预约人本人 + 随行）：guests_num 已是总人数，必须 sum 求和。
+        口径与顶部状态统计卡一致：只统计四种常规状态，排除预约中(4)/预约失败(-1)。
+        历史数据 guests_num 为 null 时兜底按预约人本人 1 人计。
+    -->
+    <select id="selectReservationUserCount" resultType="java.lang.Long">
+        select ifnull(sum(ifnull(guests_num, 1)), 0)
+        from biz_spas_reservation_order
+        where del_flag = '0'
+          and reservation_status in ('0', '1', '2', '3')
+    </select>
+
+    <!--
         分页列表：第一个参数是 MP 的 Page 对象，由 PaginationInnerInterceptor 自动改写 SQL
         完成 count + limit，本处【不要】写 limit。
     -->

@@ -37,6 +37,13 @@ public interface IReservationOrderService extends IService<ReservationOrder> {
     IPage<ReservationOrderVO> selectReservationOrderList(Page<ReservationOrderVO> page, ReservationOrderReq req);
 
     /**
+     * 预约总人数（预约人本人 + 随行），口径与顶部状态统计卡一致
+     *
+     * @return 人数
+     */
+    Long selectReservationUserCount();
+
+    /**
      * 查询预约订单导出列表
      *
      * @param req 查询条件
