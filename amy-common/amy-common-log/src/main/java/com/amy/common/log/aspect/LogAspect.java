@@ -1,6 +1,7 @@
 package com.amy.common.log.aspect;
 
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -25,6 +26,8 @@ import com.amy.common.core.utils.ServletUtils;
 import com.amy.common.core.utils.StringUtils;
 import com.amy.common.core.utils.ip.IpUtils;
 import com.amy.common.log.annotation.Log;
+import com.amy.common.log.diff.LogDiffHolder;
+import com.amy.common.log.diff.OperateDiff;
 import com.amy.common.log.enums.BusinessStatus;
 import com.amy.common.log.filter.PropertyPreExcludeFilter;
 import com.amy.common.log.service.AsyncLogService;
@@ -116,6 +119,15 @@ public class LogAspect
             operLog.setRequestMethod(ServletUtils.getRequest().getMethod());
             // 处理设置注解上的参数
             getControllerMethodDescription(joinPoint, controllerLog, operLog, jsonResult);
+            // 业务侧记录的字段级变更差异（见 LogDiffHolder）：有差异时用 {"__diff__": ...} 结构覆盖请求参数，
+            // 前端操作日志详情识别该键渲染「变更对比」；老日志不含该键，仍走原有纯 JSON 展示
+            OperateDiff diff = LogDiffHolder.poll();
+            if (diff != null && !diff.isEmpty())
+            {
+                Map<String, Object> diffWrapper = new LinkedHashMap<>();
+                diffWrapper.put("__diff__", diff);
+                operLog.setOperParam(JSON.toJSONString(diffWrapper));
+            }
             // 设置消耗时间
             operLog.setCostTime(System.currentTimeMillis() - TIME_THREADLOCAL.get());
             // 保存数据库

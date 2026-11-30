@@ -2,6 +2,8 @@ package com.amy.sunpalaceartspace.service.impl;
 
 import com.amy.common.core.exception.ServiceException;
 import com.amy.common.core.utils.DateUtils;
+import com.amy.common.log.diff.LogDiffHolder;
+import com.amy.common.log.diff.OperateDiff;
 import com.amy.common.security.utils.SecurityUtils;
 import com.amy.sunpalaceartspace.domain.entity.ProjectReservationConfig;
 import com.amy.sunpalaceartspace.domain.entity.Projects;
@@ -100,6 +102,7 @@ public class ProjectReservationConfigServiceImpl
         if (exist == null) {
             throw new ServiceException("配置不存在或已被删除");
         }
+        Boolean oldEnabled = exist.getReservationEnabled();
         exist.setReservationEnabled(config.getReservationEnabled());
         exist.setUpdateBy(SecurityUtils.getUsername());
         exist.setUpdateTime(DateUtils.getNowDate());
@@ -110,7 +113,45 @@ public class ProjectReservationConfigServiceImpl
         } catch (DuplicateKeyException e) {
             throw new ServiceException("该项目已存在相同的时段配置");
         }
+        if (ok) {
+            // 记录时段开关的字段级变更差异，供操作日志「变更对比」展示（失败不影响业务）
+            recordToggleDiff(exist, oldEnabled, exist.getReservationEnabled());
+        }
         return ok;
+    }
+
+    /**
+     * 记录时段开关修改的变更差异（LogDiffHolder → LogAspect → sys_oper_log.oper_param）。
+     * 新值为 null（表单未提交）视为未修改；异常仅记 warn，不影响业务。
+     */
+    private void recordToggleDiff(ProjectReservationConfig config, Boolean oldEnabled, Boolean newEnabled) {
+        try {
+            OperateDiff diff = OperateDiff.of(loadProjectName(config.getProjectId()))
+                    .addIfChanged("reservationEnabled",
+                            "时段 " + config.getStartTime() + " ~ " + config.getEndTime() + " 可预约",
+                            oldEnabled, newEnabled,
+                            enabledText(oldEnabled), enabledText(newEnabled), OperateDiff.TYPE_BOOL);
+            if (!diff.isEmpty()) {
+                LogDiffHolder.set(diff);
+            }
+        } catch (Exception e) {
+            log.warn("记录时段开关变更差异失败: configId:{}", config.getConfigId(), e);
+        }
+    }
+
+    private String loadProjectName(Long projectId) {
+        if (projectId == null) {
+            return null;
+        }
+        Projects project = projectsMapper.selectById(projectId);
+        return project == null ? null : project.getProjectName();
+    }
+
+    private String enabledText(Boolean enabled) {
+        if (enabled == null) {
+            return null;
+        }
+        return enabled ? "可预约" : "不可预约";
     }
 
     @Override
