@@ -200,7 +200,7 @@ export function ReservationConfigModal({open, project, onClose}: Props) {
         <div style={{marginBottom: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
             <Space size={6}>
                 <FieldTimeOutlined style={{color: '#fa8c16'}}/>
-                <Typography.Text strong>{project?.projectName ?? '-'}</Typography.Text>
+                {/* 项目名已在弹窗标题「时段配置 · 项目名」展示，这里只留统计与生效说明，避免重复 */}
                 <Typography.Text type="secondary" style={{fontSize: 12}}>
                     共 {rows.length} 个时段，配置对项目每天生效
                 </Typography.Text>

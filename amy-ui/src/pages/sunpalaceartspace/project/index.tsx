@@ -2,6 +2,7 @@ import {
     AppstoreOutlined,
     ClockCircleOutlined,
     DeleteOutlined,
+    ExclamationCircleOutlined,
     EyeInvisibleOutlined,
     EyeOutlined,
     FileTextOutlined,
@@ -125,8 +126,16 @@ const TipBox = ({
     text,
     bg = '#f5f8ff',
     border = '#e6ebf5',
-    color = '#5a6b8c'
-}: { icon: React.ReactNode; text: React.ReactNode; bg?: string; border?: string; color?: string }) => <div style={{
+    color = '#5a6b8c',
+    style
+}: {
+    icon: React.ReactNode;
+    text: React.ReactNode;
+    bg?: string;
+    border?: string;
+    color?: string;
+    style?: React.CSSProperties;
+}) => <div style={{
     marginTop: 8,
     padding: '8px 12px',
     borderRadius: 6,
@@ -137,7 +146,8 @@ const TipBox = ({
     lineHeight: 1.8,
     display: 'flex',
     gap: 6,
-    alignItems: 'center'
+    alignItems: 'center',
+    ...style
 }}>
     <span style={{
         display: 'inline-flex',
@@ -408,7 +418,7 @@ export default function ProjectPage() {
                 title={sectionTitle(<ClockCircleOutlined/>, '预约规则', '#fa8c16', '#fff7e6')}
                 extra={sectionHint('决定用户可预约的时间与人数')}
             >
-                <Row gutter={16}>
+                <Row gutter={16} className={styles.fieldRowBeforeTip}>
                     <Col span={8}>
                         <ProFormTimePicker name="reservationStartTime" label="开始时间" placeholder="请选择开始时间"
                                            fieldProps={{format: 'HH:mm:ss', allowClear: true, style: {width: '100%'}}}/>
@@ -418,14 +428,19 @@ export default function ProjectPage() {
                                            fieldProps={{format: 'HH:mm:ss', allowClear: true, style: {width: '100%'}}}/>
                     </Col>
                     <Col span={8}>
-                        <ProFormTimePicker name="cutOffTime" label="预约截止" placeholder="请选择截止时间"
-                                           fieldProps={{format: 'HH:mm:ss', allowClear: true, style: {width: '100%'}}}
-                                           tooltip="每日可预约的截止时间，过了时间只能预约第二天"/>
-                    </Col>
-                    <Col span={8}>
                         <ProFormDigit name="reservationIntervalSecond" label="预约间隔" placeholder="请输入间隔时间"
                                       min={0} precision={0} fieldProps={{suffix: '分钟', style: {width: '100%'}}}
                                       tooltip="相邻两个预约时段之间的间隔，单位分钟（提交时自动换算为秒保存）"/>
+                    </Col>
+                </Row>
+                <TipBox icon={<ExclamationCircleOutlined/>} bg="#fff7e6" border="#ffd591" color="#d46b08"
+                        style={{marginTop: 0, marginBottom: 16}}
+                        text={<span><b>注意：</b>「开始时间、结束时间、预约间隔」这三项用于生成项目的预约时段配置。修改任意一项并保存后，系统会<b>删除该项目原有的时段配置并按新参数重新生成</b>（默认全部可预约），之前在「时段配置」中手动关闭的时段将丢失。请谨慎修改，保存后到「时段配置」中核对确认。</span>}/>
+                <Row gutter={16}>
+                    <Col span={8}>
+                        <ProFormTimePicker name="cutOffTime" label="预约截止" placeholder="请选择截止时间"
+                                           fieldProps={{format: 'HH:mm:ss', allowClear: true, style: {width: '100%'}}}
+                                           tooltip="每日可预约的截止时间，过了时间只能预约第二天"/>
                     </Col>
                     <Col span={8}>
                         <ProFormDigit name="reservationStaySecond" label="停留时长" placeholder="可停留的时长"
