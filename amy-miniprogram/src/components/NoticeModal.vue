@@ -40,7 +40,7 @@ const nodes = computed(() => {
         <rich-text class="notice__rich" :nodes="nodes"></rich-text>
         <view class="notice__hint">— 请仔细阅读以上须知 —</view>
       </scroll-view>
-      <view class="sheet__btn" @tap="emit('confirm')">我已阅读</view>
+      <view class="sheet__btn" :style="goldButtonStyle" @tap="emit('confirm')">我已阅读</view>
     </view>
   </view>
 </template>

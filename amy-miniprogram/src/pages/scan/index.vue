@@ -144,7 +144,7 @@ onShow(() => {
 </script>
 
 <template>
-  <view class="scan">
+  <view class="scan" :style="themeStyle">
     <PageHero title="核销" eyebrow="VERIFICATION" subtitle="扫描入场二维码完成核销" compact />
     <!-- 扫码界面 -->
     <view v-if="view === 'scan'" class="scan__view">
@@ -168,7 +168,7 @@ onShow(() => {
         </view>
       </view>
       <view class="scan__actions">
-        <view class="btn-primary" @tap="doScan">手动扫码</view>
+        <view class="btn-primary" :style="goldButtonStyle" @tap="doScan">手动扫码</view>
       </view>
     </view>
 
@@ -218,7 +218,7 @@ onShow(() => {
 
       <view class="confirm-actions">
         <view v-if="verified" class="btn-done">已核销</view>
-        <view v-else class="btn-confirm" :class="{ disabled: confirming }" @tap="onConfirm">
+        <view v-else class="btn-confirm" :class="{ disabled: confirming }" :style="goldButtonStyle" @tap="onConfirm">
           {{ confirming ? '核销中...' : '确认核销' }}
         </view>
         <view class="btn-rescan" @tap="rescan">重新扫码</view>

@@ -3,7 +3,7 @@ import PageHero from '@/components/PageHero.vue'
 </script>
 
 <template>
-  <view class="about">
+  <view class="about" :style="themeStyle">
     <PageHero title="关于我们" eyebrow="ABOUT · SUN PALACE" subtitle="服务说明与预约规则" compact flush />
     <view class="about__card">
       <view class="h">服务说明</view>

@@ -50,9 +50,10 @@ const remainStateLabel = computed(() => {
 
 <template>
   <view class="activity-card" :class="`activity-card--${remainState}`">
-    <!-- 封面即海报底图，深色渐变从下往上压出可读的文字区 -->
-    <image class="activity-card__img" :src="activity.coverArtUrl" mode="aspectFill" />
-    <view class="activity-card__shade"></view>
+    <!-- 封面图铺满整张卡做底，上面盖一层「上透下实」的浅色磨砂： -->
+    <!-- 上半透出画面做氛围，下半压到近实白，深墨文字始终可读 -->
+    <image class="activity-card__bg" :src="activity.coverArtUrl" mode="aspectFill" />
+    <view class="activity-card__scrim"></view>
 
     <view class="activity-card__inner">
       <view class="activity-card__top">
@@ -68,18 +69,18 @@ const remainStateLabel = computed(() => {
 
       <view class="activity-card__main">
         <view class="activity-card__eyebrow">
-          <AppIcon name="location" :size="20" color="#f0cf94" />
+          <AppIcon name="location" :size="20" color="#a8791f" />
           <text>太阳宫 · 艺术空间</text>
         </view>
-        <view class="activity-card__title text-ellipsis">{{ activity.projectName }}</view>
+        <view class="activity-card__title">{{ activity.projectName }}</view>
 
         <view class="activity-card__meta">
           <view class="meta-row">
-            <AppIcon name="calendar" :size="24" color="#f0cf94" />
+            <AppIcon name="calendar" :size="22" color="#a8791f" />
             <text>{{ dateRange }}</text>
           </view>
           <view class="meta-row">
-            <AppIcon name="clock" :size="24" color="#8ce0d2" />
+            <AppIcon name="clock" :size="22" color="#2f8f7d" />
             <text>{{ timeRange }}</text>
           </view>
         </view>
@@ -93,12 +94,11 @@ const remainStateLabel = computed(() => {
               <text class="stats__total">/ {{ totalNum }} 余号</text>
               <text class="stats__pct">{{ bookedPercent }}% 已约</text>
             </view>
-            <text class="stats__deadline">
-              预约截止 {{ hmsToHm(activity.cutOffTime) }}
-            </text>
+            <text class="stats__deadline">预约截止 {{ hmsToHm(activity.cutOffTime) }}</text>
           </view>
           <view
             class="activity-card__btn"
+            :style="goldButtonStyle"
             :class="{ 'activity-card__btn--disabled': remainState === 'soldout' }"
             @tap="remainState !== 'soldout' && emit('book', activity.projectId)"
           >
@@ -108,7 +108,7 @@ const remainStateLabel = computed(() => {
       </view>
     </view>
 
-    <!-- 底部一条金→青的号源进度，取代原来带白边的内嵌统计块 -->
+    <!-- 底部一条主色→主题强调色的号源进度 -->
     <view class="activity-card__progress">
       <view class="activity-card__progress-fill" :style="{ width: bookedPercent + '%' }"></view>
     </view>
@@ -121,49 +121,55 @@ const remainStateLabel = computed(() => {
   overflow: hidden;
   border-radius: 32rpx;
   margin-bottom: 32rpx;
-  background-color: #14264c;
-  box-shadow: 0 20rpx 52rpx rgba(18, 32, 70, 0.26);
+  /* 内容撑高；min-height 保证上半留出看图的呼吸区 */
+  min-height: 560rpx;
+  /* 图片未加载完时的兜底色 */
+  background-color: #e9eff3;
+  box-shadow: 0 2rpx 6rpx rgba(21, 29, 51, 0.05),
+    0 18rpx 44rpx var(--spas-card-shadow, rgba(46, 125, 99, 0.14));
 }
-.activity-card__img {
+.activity-card__bg {
   position: absolute;
   left: 0;
-  right: 0;
   top: 0;
-  bottom: 0;
   width: 100%;
   height: 100%;
 }
-/* 顶部保留画面，底部压深到接近实色，保证白字可读 */
-.activity-card__shade {
+/* 关键的一层：0~36% 基本不挡（照片原样透出来），46% 起压到主题色淡染，
+   58% 起接近实白托住文字。刻意不加 backdrop-filter：一模糊照片就糊成色块，
+   用户要的是「图片当背景」，不是「磨砂色块」，所以只靠明度渐变做过渡。 */
+.activity-card__scrim {
   position: absolute;
   left: 0;
-  right: 0;
   top: 0;
+  right: 0;
   bottom: 0;
   background-image: linear-gradient(
-    180deg,
-    rgba(12, 24, 52, 0.44) 0%,
-    rgba(12, 24, 52, 0.08) 24%,
-    rgba(12, 24, 52, 0.72) 56%,
-    rgba(10, 22, 48, 0.97) 100%
+    178deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.04) 22%,
+    rgba(255, 255, 255, 0.3) 36%,
+    var(--spas-card-glass, rgba(255, 255, 255, 0.86)) 46%,
+    var(--spas-card-solid, rgba(255, 255, 255, 0.95)) 58%,
+    var(--spas-card-solid, rgba(255, 255, 255, 0.96)) 100%
   );
 }
-.activity-card--soldout .activity-card__shade {
-  background-color: rgba(28, 34, 52, 0.32);
+.activity-card--soldout .activity-card__bg {
+  opacity: 0.72;
 }
 
 .activity-card__inner {
   position: relative;
   z-index: 2;
   box-sizing: border-box;
-  min-height: 480rpx;
+  min-height: 560rpx;
   padding: 26rpx 30rpx 34rpx;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
 
-/* ---------- 顶部：编号 + 状态 ---------- */
+/* ---------- 顶部：编号 + 状态（压在画面上，用玻璃胶囊保证可读） ---------- */
 .activity-card__top {
   display: flex;
   align-items: flex-start;
@@ -172,18 +178,24 @@ const remainStateLabel = computed(() => {
 .activity-card__serial {
   display: flex;
   align-items: baseline;
-  gap: 10rpx;
-  text-shadow: 0 2rpx 12rpx rgba(8, 18, 42, 0.5);
+  gap: 8rpx;
+  padding: 8rpx 16rpx 8rpx 14rpx;
+  border-radius: 18rpx;
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  box-shadow: 0 4rpx 14rpx rgba(21, 29, 51, 0.12),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.9);
 }
 .activity-card__serial-num {
-  font-size: 44rpx;
+  font-size: 34rpx;
   line-height: 1;
-  color: #f0cf94;
+  color: #a8791f;
 }
 .activity-card__serial-en {
-  font-size: 17rpx;
-  letter-spacing: 3rpx;
-  color: rgba(240, 207, 148, 0.82);
+  font-size: 15rpx;
+  letter-spacing: 2rpx;
+  color: rgba(21, 29, 51, 0.5);
 }
 .activity-card__badge {
   display: flex;
@@ -191,21 +203,23 @@ const remainStateLabel = computed(() => {
   gap: 8rpx;
   padding: 8rpx 18rpx;
   border-radius: 24rpx;
-  font-size: 21rpx;
+  font-size: 20rpx;
   font-weight: 600;
-  color: #fff;
-  background: rgba(10, 22, 48, 0.5);
-  -webkit-backdrop-filter: blur(10px) saturate(160%);
-  backdrop-filter: blur(10px) saturate(160%);
+  color: #1b2340;
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  box-shadow: 0 4rpx 14rpx rgba(21, 29, 51, 0.12),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.9);
 }
 .activity-card__badge-dot {
   width: 10rpx;
   height: 10rpx;
   border-radius: 50%;
-  background: #6ee7b7;
+  background: #12a37a;
 }
-.badge--tight .activity-card__badge-dot { background: #ffb35c; }
-.badge--soldout .activity-card__badge-dot { background: #b9c0d0; }
+.badge--tight .activity-card__badge-dot { background: #e08a28; }
+.badge--soldout .activity-card__badge-dot { background: #98a2b8; }
 
 /* ---------- 主信息 ---------- */
 .activity-card__main {
@@ -217,7 +231,7 @@ const remainStateLabel = computed(() => {
   gap: 8rpx;
   font-size: 20rpx;
   letter-spacing: 2rpx;
-  color: #f0cf94;
+  color: #8a5f0f;
   margin-bottom: 10rpx;
 }
 .activity-card__title {
@@ -227,28 +241,27 @@ const remainStateLabel = computed(() => {
   text-overflow: ellipsis;
   font-size: 40rpx;
   font-weight: 700;
-  letter-spacing: 2rpx;
-  line-height: 1.3;
-  color: #fffaf0;
-  text-shadow: 0 2rpx 14rpx rgba(8, 18, 42, 0.4);
-  margin-bottom: 16rpx;
+  letter-spacing: 1rpx;
+  line-height: 1.32;
+  color: $art-text-strong;
+  margin-bottom: 14rpx;
 }
 .activity-card__meta {
   display: flex;
   flex-direction: column;
-  gap: 8rpx;
+  gap: 6rpx;
 }
 .meta-row {
   display: flex;
   align-items: center;
   gap: 10rpx;
-  font-size: 23rpx;
-  color: rgba(255, 255, 255, 0.76);
+  font-size: 22rpx;
+  color: rgba(21, 29, 51, 0.72);
 }
 .activity-card__rule {
   height: 1rpx;
-  margin: 22rpx 0 20rpx;
-  background: linear-gradient(90deg, rgba(240, 207, 148, 0.72), rgba(240, 207, 148, 0.04));
+  margin: 18rpx 0 16rpx;
+  background: linear-gradient(90deg, rgba(200, 163, 92, 0.55), rgba(200, 163, 92, 0.04));
 }
 
 /* ---------- 底部：号源 + 按钮 ---------- */
@@ -267,28 +280,28 @@ const remainStateLabel = computed(() => {
   gap: 8rpx;
 }
 .stats__num {
-  font-size: 48rpx;
+  font-size: 46rpx;
   font-weight: 700;
   line-height: 1;
-  color: #fffaf0;
+  color: var(--spas-card-accent, #2e7d63);
   font-family: 'DIN Alternate', 'Helvetica Neue', sans-serif;
 }
-.activity-card--tight .stats__num { color: #ffc98a; }
-.activity-card--soldout .stats__num { color: rgba(255, 255, 255, 0.62); }
+.activity-card--tight .stats__num { color: #b8721c; }
+.activity-card--soldout .stats__num { color: rgba(21, 29, 51, 0.4); }
 .stats__total {
-  font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.66);
+  font-size: 20rpx;
+  color: rgba(21, 29, 51, 0.52);
 }
 .stats__pct {
-  font-size: 20rpx;
-  color: #8ce0d2;
-  margin-left: 6rpx;
+  font-size: 19rpx;
+  color: rgba(21, 29, 51, 0.45);
+  margin-left: 4rpx;
 }
 .stats__deadline {
   display: block;
   margin-top: 8rpx;
-  font-size: 21rpx;
-  color: rgba(255, 255, 255, 0.56);
+  font-size: 19rpx;
+  color: rgba(21, 29, 51, 0.45);
 }
 
 .activity-card__btn {
@@ -297,16 +310,20 @@ const remainStateLabel = computed(() => {
   justify-content: center;
   gap: 10rpx;
   flex-shrink: 0;
-  padding: 18rpx 34rpx;
-  border-radius: 48rpx;
-  font-size: 27rpx;
+  padding: 16rpx 32rpx;
+  border-radius: 44rpx;
+  font-size: 25rpx;
   font-weight: 600;
   letter-spacing: 1rpx;
   @include art-gold-button();
+  /* 浅底上不再需要压图用的深投影，换成主题色淡投影 */
+  box-shadow: 0 8rpx 20rpx var(--spas-card-shadow, rgba(46, 125, 99, 0.18)),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.5);
 }
+/* 内联 style 优先级高于类，停用态必须用 !important 才盖得住渐变 */
 .activity-card__btn--disabled {
-  background: rgba(255, 255, 255, 0.16);
-  color: rgba(255, 255, 255, 0.72);
+  background: rgba(21, 29, 51, 0.08) !important;
+  color: rgba(21, 29, 51, 0.4) !important;
   box-shadow: none;
 }
 
@@ -318,14 +335,14 @@ const remainStateLabel = computed(() => {
   right: 0;
   bottom: 0;
   height: 6rpx;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(21, 29, 51, 0.08);
 }
 .activity-card__progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #f0cf94 0%, #8ce0d2 100%);
+  background: linear-gradient(90deg, var(--spas-primary, #5fb89a) 0%, var(--spas-card-accent, #2e7d63) 100%);
   transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .activity-card--soldout .activity-card__progress-fill {
-  background: rgba(255, 255, 255, 0.4);
+  background: rgba(21, 29, 51, 0.22);
 }
 </style>

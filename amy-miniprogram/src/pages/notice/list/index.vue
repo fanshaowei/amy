@@ -40,7 +40,7 @@ onPullDownRefresh(() => {
 </script>
 
 <template>
-  <view class="notice-page">
+  <view class="notice-page" :style="themeStyle">
     <PageHero title="通知公告" eyebrow="NOTICES · SUN PALACE" subtitle="公告与通知" compact flush />
 
     <view v-if="loading" class="notice-page__skeletons">

@@ -296,7 +296,7 @@ onShow(() => {
 </script>
 
 <template>
-  <view class="verify">
+  <view class="verify" :style="themeStyle">
     <PageHero title="实名认证" eyebrow="IDENTITY VERIFICATION" subtitle="本人信息与随行人管理" compact />
     <!-- 未实名：填写本人实名认证信息 -->
     <view v-if="mode === 'verify'" class="section">
@@ -336,7 +336,7 @@ onShow(() => {
         />
       </view>
       <view class="field-err" v-if="formErrors.idNum">{{ formErrors.idNum }}</view>
-      <view class="submit-btn" :class="{ disabled: submitting }" @tap="onSubmitVerify">
+      <view class="submit-btn" :class="{ disabled: submitting }" :style="goldButtonStyle" @tap="onSubmitVerify">
         {{ submitting ? '提交中...' : '提交认证' }}
       </view>
     </view>
@@ -421,7 +421,7 @@ onShow(() => {
             />
           </view>
           <view class="field-err" v-if="followerErrors.idNum">{{ followerErrors.idNum }}</view>
-          <view class="submit-btn" :class="{ disabled: followerSubmitting }" @tap="onSubmitFollower">
+          <view class="submit-btn" :class="{ disabled: followerSubmitting }" :style="goldButtonStyle" @tap="onSubmitFollower">
             {{ followerSubmitting ? '保存中...' : '保存' }}
           </view>
         </view>

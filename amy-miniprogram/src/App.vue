@@ -1,11 +1,31 @@
 <script setup lang="ts">
-import { onLaunch, onShow } from '@dcloudio/uni-app'
+import { onLaunch, onShow, onHide } from '@dcloudio/uni-app'
 import { useUserStore } from '@/stores/user'
+import { useThemeStore, AUTO_REFRESH_MS } from '@/stores/theme'
+
+/** 前台主题轮询定时器；后台时停掉，避免空耗流量与电量 */
+let themeTimer: ReturnType<typeof setInterval> | null = null
+
+function startThemePolling() {
+  if (themeTimer) return
+  themeTimer = setInterval(() => {
+    useThemeStore().refresh(true)
+  }, AUTO_REFRESH_MS)
+}
+
+function stopThemePolling() {
+  if (!themeTimer) return
+  clearInterval(themeTimer)
+  themeTimer = null
+}
 
 onLaunch(() => {
   // 启动时恢复登录态
   const userStore = useUserStore()
   userStore.restore()
+  // 主题先用本地缓存恢复、再异步拉取后台配置（独立键 spas.mini.style）
+  useThemeStore().load()
+  startThemePolling()
   console.log('App Launch')
 })
 
@@ -13,6 +33,13 @@ onShow(() => {
   // 从后台回到前台时重新对齐 storage：开发者工具/系统直接清空数据缓存时，
   // 内存里的 token 会与实际登录态不一致，导致「看似已登录，进子页面又跳登录」。
   useUserStore().restore()
+  // 从后台回来立刻刷新主题，不必等下一个轮询周期
+  useThemeStore().refresh()
+  startThemePolling()
+})
+
+onHide(() => {
+  stopThemePolling()
 })
 </script>
 
@@ -28,21 +55,18 @@ onShow(() => {
  * ============================================================ */
 page {
   min-height: 100vh;
-  background-color: #eef4fb;
+  background-color: #f4f7fc;
   background-image:
-    /* 右上角：日轮外的水光涟漪，三层同心细环 */
-    radial-gradient(circle at 86% 10%, rgba(255, 255, 255, 0) 0rpx, rgba(255, 255, 255, 0) 74rpx, rgba(255, 255, 255, 0.5) 76rpx, rgba(255, 255, 255, 0) 79rpx),
-    radial-gradient(circle at 86% 10%, rgba(255, 255, 255, 0) 0rpx, rgba(255, 255, 255, 0) 122rpx, rgba(255, 255, 255, 0.36) 124rpx, rgba(255, 255, 255, 0) 127rpx),
-    radial-gradient(circle at 86% 10%, rgba(255, 255, 255, 0) 0rpx, rgba(255, 255, 255, 0) 170rpx, rgba(255, 255, 255, 0.24) 172rpx, rgba(255, 255, 255, 0) 175rpx),
-    /* 日轮暖金光晕 */
-    radial-gradient(circle at 88% 7%, rgba(242, 202, 126, 0.48) 0%, rgba(242, 202, 126, 0) 42%),
-    /* 孔雀青 / 靛蓝 / 胭脂 / 紫 的弥散光斑 */
-    radial-gradient(circle at 4% 9%, rgba(31, 158, 154, 0.3) 0%, rgba(31, 158, 154, 0) 46%),
-    radial-gradient(circle at 96% 42%, rgba(216, 120, 158, 0.22) 0%, rgba(216, 120, 158, 0) 44%),
-    radial-gradient(circle at 8% 54%, rgba(94, 124, 226, 0.32) 0%, rgba(94, 124, 226, 0) 48%),
-    radial-gradient(circle at 44% 100%, rgba(140, 110, 230, 0.2) 0%, rgba(140, 110, 230, 0) 52%),
-    radial-gradient(circle at 2% 92%, rgba(56, 189, 180, 0.2) 0%, rgba(56, 189, 180, 0) 44%),
-    linear-gradient(165deg, #f7f9ff 0%, #eaf3fb 46%, #f6efff 100%);
+    /* 右上角：日轮外的两层极淡水光环（原来三层，白叠白反而显脏，减到两层） */
+    radial-gradient(circle at 86% 10%, rgba(255, 255, 255, 0) 0rpx, rgba(255, 255, 255, 0) 90rpx, rgba(255, 255, 255, 0.55) 92rpx, rgba(255, 255, 255, 0) 95rpx),
+    radial-gradient(circle at 86% 10%, rgba(255, 255, 255, 0) 0rpx, rgba(255, 255, 255, 0) 146rpx, rgba(255, 255, 255, 0.38) 148rpx, rgba(255, 255, 255, 0) 151rpx),
+    /* 日轮暖金：只留一层很淡的，负责右上角一点温度 */
+    radial-gradient(circle at 88% 7%, rgba(240, 200, 130, 0.22) 0%, rgba(240, 200, 130, 0) 40%),
+    /* 孔雀青 + 靛蓝：两处很大的柔光，压到很低的透明度，
+       只做「空气感」不做「彩色油污」，卡片磨砂才有干净的底可以透 */
+    radial-gradient(circle at 0% 12%, rgba(31, 158, 154, 0.13) 0%, rgba(31, 158, 154, 0) 46%),
+    radial-gradient(circle at 100% 56%, rgba(104, 132, 216, 0.12) 0%, rgba(104, 132, 216, 0) 50%),
+    linear-gradient(180deg, #f9fbfd 0%, #f0f4fa 52%, #f7f4fb 100%);
   background-repeat: no-repeat;
   background-size: 100% 100%;
   background-attachment: fixed;
@@ -54,16 +78,16 @@ page {
 }
 
 /* 原生输入组件在玻璃上不要自带白底。
- * 全站内容卡已统一为深靛玻璃，输入文字用暖白；浅底的搜索框自行覆盖。 */
+ * 全站内容卡已统一为浅色磨砂玻璃，输入文字用深墨；其它场景自行覆盖。 */
 input,
 textarea {
   background: transparent;
   color: $art-text-strong;
 }
 /* 微信小程序的 placeholder 颜色只能通过 placeholder-class 指定，
- * 全局统一挂这个类，深靛卡片上的占位文字才不会是默认深灰。 */
+ * 全局统一挂这个类，浅色卡片上的占位文字才不会过深。 */
 .art-ph {
-  color: rgba(255, 255, 255, 0.42);
+  color: rgba(27, 35, 64, 0.38);
 }
 
 /* ============================================================

@@ -66,12 +66,12 @@ async function onLogin() {
 </script>
 
 <template>
-  <view class="login">
+  <view class="login" :style="themeStyle">
     <view class="login__logo"><ArtEmblem :size="132" /></view>
     <view class="login__title">太阳宫艺术空间</view>
     <view class="login__sub">请完成微信授权登录 · 开启艺术之约</view>
 
-    <view class="login__btn" :class="{ disabled: loading }" @tap="onLogin">
+    <view class="login__btn" :class="{ disabled: loading }" :style="goldButtonStyle" @tap="onLogin">
       {{ loading ? '登录中...' : '授权登录' }}
     </view>
     <view class="login__hint">无需填写资料，头像和昵称可稍后在「我的 → 编辑资料」设置</view>
@@ -82,12 +82,12 @@ async function onLogin() {
 <style scoped lang="scss">
 .login {
   min-height: 100vh;
-  /* 品牌登录页整片深靛，和首页 Hero / 项目海报卡同一套底色 */
-  background-color: #101f3f;
+  /* 品牌登录页整片深色，与卡片主题同源；氛围光斑（描金/孔雀青）保持不变 */
+  background-color: var(--spas-card-solid, #101f3f);
   background-image:
     radial-gradient(circle at 88% 6%, rgba(240, 207, 148, 0.2) 0%, rgba(240, 207, 148, 0) 40%),
     radial-gradient(circle at 4% 78%, rgba(31, 158, 154, 0.22) 0%, rgba(31, 158, 154, 0) 46%),
-    linear-gradient(165deg, #14264c 0%, #101f3f 58%, #122b49 100%);
+    linear-gradient(165deg, var(--spas-card-bg, #14264c) 0%, var(--spas-card-solid, #101f3f) 58%, var(--spas-card-glass, #122b49) 100%);
   padding: 40rpx 64rpx;
 }
 .login__logo {
@@ -99,9 +99,9 @@ async function onLogin() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: rgba(36, 58, 114, 0.86);
-  background-image: linear-gradient(135deg, rgba(32, 51, 106, 0.94) 0%, rgba(31, 138, 132, 0.82) 100%);
-  box-shadow: 0 16rpx 40rpx rgba(28, 52, 108, 0.28), inset 0 1rpx 0 rgba(255, 255, 255, 0.22);
+  background-color: var(--spas-card-glass, rgba(255, 255, 255, 0.88));
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, var(--spas-accent-soft, rgba(95, 184, 154, 0.18)) 100%);
+  box-shadow: 0 16rpx 40rpx var(--spas-card-shadow, rgba(46, 125, 99, 0.16)), inset 0 1rpx 0 rgba(255, 255, 255, 0.9);
 }
 .login__logo::after {
   content: '';
@@ -142,7 +142,7 @@ async function onLogin() {
 .login__hint {
   text-align: center;
   font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.62);
+  color: rgba(27, 35, 64, 0.55);
   margin-top: 24rpx;
   line-height: 1.6;
 }

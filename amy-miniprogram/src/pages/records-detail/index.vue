@@ -139,7 +139,7 @@ onUnload(() => countdown.dispose())
 </script>
 
 <template>
-  <view v-if="record" class="result">
+  <view v-if="record" class="result" :style="themeStyle">
     <PageHero title="预约详情" eyebrow="RESERVATION DETAIL" subtitle="入场核验码与预约信息" compact flush />
     <view class="result__card">
       <view class="result__status">

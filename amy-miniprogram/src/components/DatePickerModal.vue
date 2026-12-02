@@ -35,6 +35,7 @@ const emit = defineEmits<{
             :key="d"
             class="date-pill"
             :class="{ selected: selectedDate === d }"
+            :style="selectedDate === d ? goldButtonStyle : null"
             @tap="emit('pick-date', d)"
           >
             {{ d }}
@@ -50,6 +51,7 @@ const emit = defineEmits<{
             :key="s.time"
             class="time-cell"
             :class="{ full: s.full, closed: s.closed, selected: selectedTime === s.time }"
+            :style="selectedTime === s.time ? goldButtonStyle : null"
             @tap="!s.full && emit('pick-time', s.time)"
           >
             <view class="time-cell__t">{{ hmsToHm(s.time) }}</view>
@@ -62,7 +64,7 @@ const emit = defineEmits<{
 
       <view class="sheet__actions">
         <view class="btn btn--cancel" @tap="emit('close')">取消</view>
-        <view class="btn btn--primary" @tap="emit('confirm')">确定</view>
+        <view class="btn btn--primary" :style="goldButtonStyle" @tap="emit('confirm')">确定</view>
       </view>
     </view>
   </view>

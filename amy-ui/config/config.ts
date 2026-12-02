@@ -38,6 +38,7 @@ export default defineConfig({
         { path: '/system/dict', name: '字典管理', component: '@/pages/System/Dict' },
         { path: '/system/config', name: '参数设置', component: '@/pages/System/Config' },
         { path: '/system/sysstyle', name: '系统样式', component: '@/pages/System/SysStyle' },
+        { path: '/system/miniappstyle', name: '小程序样式', component: '@/pages/System/MiniAppStyle' },
         { path: '/system/notice', name: '通知公告', component: '@/pages/System/Notice' },
         {
           path: '/system/log',

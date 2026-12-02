@@ -3,6 +3,7 @@ import PageHero from '@/components/PageHero.vue'
 import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useUserStore } from '@/stores/user'
+import { useThemeStore } from '@/stores/theme'
 import { maskTel } from '@/utils'
 import { openLogin, backHomeIfLoginAbandoned } from '@/utils/authGuard'
 import AppIcon from '@/components/AppIcon.vue'
@@ -103,6 +104,9 @@ function onClearCache() {
 }
 
 onShow(async () => {
+  // tabBar 页面显示时顺带刷新主题（内部有节流），App.onLaunch 时 tabBar 未就绪的问题由 applyNative 覆盖
+  useThemeStore().refresh()
+  useThemeStore().applyNative()
   // 从登录页放弃授权返回 → 统一回首页（本页保持游客可见，作为主动登录入口）
   if (backHomeIfLoginAbandoned()) return
   if (!userStore.loggedIn) return
@@ -115,7 +119,7 @@ onShow(async () => {
 </script>
 
 <template>
-  <view class="mine">
+  <view class="mine" :style="themeStyle">
     <PageHero title="我的" eyebrow="MY · SUN PALACE" subtitle="个人信息与管理" compact />
 
     <view class="mine__card" @tap="onCardClick">
@@ -135,7 +139,7 @@ onShow(async () => {
     <view v-if="showProfileGuide" class="profile-guide">
       <view class="profile-guide__top">
         <view class="profile-guide__badge">
-          <AppIcon name="info" :size="30" color="#f0cf94" />
+          <AppIcon name="info" :size="30" color="#41506e" />
         </view>
         <view class="profile-guide__text">
           <view class="profile-guide__title">设置头像和昵称</view>
@@ -151,39 +155,39 @@ onShow(async () => {
     <view class="mine__menu">
       <view class="menu-item" @tap="goRecords">
         <view class="menu-item__icon menu-item__icon--gold">
-          <AppIcon name="list" :size="32" color="#f0cf94" />
+          <AppIcon name="list" :size="32" color="#41506e" />
         </view>
         <text class="menu-item__text">预约记录</text>
-        <AppIcon class="menu-item__arrow" name="next" :size="24" color="rgba(255, 255, 255, 0.42)" />
+        <AppIcon class="menu-item__arrow" name="next" :size="24" color="#9aa3b8" />
       </view>
       <view class="menu-item" @tap="goVerify">
         <view class="menu-item__icon menu-item__icon--jade">
-          <AppIcon name="shield" :size="32" color="#8ce0d2" />
+          <AppIcon name="shield" :size="32" color="#41506e" />
         </view>
         <text class="menu-item__text">实名认证</text>
         <text class="menu-item__status" :class="{ ok: isVerified }">{{ isVerified ? '已实名' : '未实名' }}</text>
-        <AppIcon class="menu-item__arrow" name="next" :size="24" color="rgba(255, 255, 255, 0.42)" />
+        <AppIcon class="menu-item__arrow" name="next" :size="24" color="#9aa3b8" />
       </view>
       <view v-if="userStore.isVerifier" class="menu-item" @tap="goScan">
         <view class="menu-item__icon menu-item__icon--indigo">
-          <AppIcon name="scan" :size="32" color="#b9c9ff" />
+          <AppIcon name="scan" :size="32" color="#41506e" />
         </view>
         <text class="menu-item__text">核销</text>
-        <AppIcon class="menu-item__arrow" name="next" :size="24" color="rgba(255, 255, 255, 0.42)" />
+        <AppIcon class="menu-item__arrow" name="next" :size="24" color="#9aa3b8" />
       </view>
       <view class="menu-item" @tap="goAbout">
         <view class="menu-item__icon menu-item__icon--indigo">
-          <AppIcon name="info" :size="32" color="#b9c9ff" />
+          <AppIcon name="info" :size="32" color="#41506e" />
         </view>
         <text class="menu-item__text">关于我们</text>
-        <AppIcon class="menu-item__arrow" name="next" :size="24" color="rgba(255, 255, 255, 0.42)" />
+        <AppIcon class="menu-item__arrow" name="next" :size="24" color="#9aa3b8" />
       </view>
       <view class="menu-item" @tap="onClearCache">
         <view class="menu-item__icon menu-item__icon--rose">
-          <AppIcon name="trash" :size="32" color="#f4bcd2" />
+          <AppIcon name="trash" :size="32" color="#41506e" />
         </view>
         <text class="menu-item__text">清除本地缓存</text>
-        <AppIcon class="menu-item__arrow" name="next" :size="24" color="rgba(255, 255, 255, 0.42)" />
+        <AppIcon class="menu-item__arrow" name="next" :size="24" color="#9aa3b8" />
       </view>
     </view>
 
@@ -198,7 +202,7 @@ onShow(async () => {
   padding-bottom: $art-page-bottom;
 }
 .mine__card {
-  @include art-card(0.62, 20px, 32rpx);
+  @include art-card(0.72, 20px, 32rpx);
   /* 不再用负 margin 叠压页头：Hero 与卡片各自独立，留出清晰边界 */
   margin: $art-gap 24rpx 0;
   padding: 40rpx 32rpx;
@@ -206,16 +210,24 @@ onShow(async () => {
   align-items: center;
   gap: 28rpx;
   position: relative;
-  /* 会员卡比下方菜单卡亮一档 + 右上暖金光晕，避免两块同色深靛卡贴在一起看不出层次 */
-  background-image:
-    radial-gradient(circle at 88% 6%, rgba(240, 207, 148, 0.22) 0%, rgba(240, 207, 148, 0) 44%),
-    linear-gradient(125deg, rgba(58, 92, 162, 0.86) 0%, rgba(20, 38, 78, 0.9) 64%);
+  /* 会员卡用「主题色淡染」而不是深靛实底：
+     浅色体系下深底卡会把深墨文字吃掉（之前就是这样，手机号几乎看不见），
+     淡染底 + 深墨字在任意主题下都可读，同时和白色菜单卡拉开一档层次。 */
+  background-color: var(--spas-accent-soft, rgba(46, 125, 99, 0.14));
+  background-image: linear-gradient(
+    122deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0) 58%
+  );
 }
 .mine__avatar {
   width: 120rpx;
   height: 120rpx;
   border-radius: 50%;
   flex-shrink: 0;
+  /* 头像在淡染底上容易浮不起来，给一圈白环压住边界 */
+  box-shadow: 0 0 0 4rpx rgba(255, 255, 255, 0.92),
+    0 6rpx 16rpx rgba(21, 29, 51, 0.12);
 }
 .mine__info {
   flex: 1;
@@ -234,13 +246,12 @@ onShow(async () => {
 .mine__edit {
   color: $art-accent;
   font-size: 26rpx;
+  font-weight: 500;
 }
 .profile-guide {
-  @include art-card(0.6, 18px, 24rpx);
+  @include art-card(0.72, 18px, 24rpx);
   margin: $art-gap 24rpx 0;
   padding: 28rpx 32rpx;
-  /* 弱金描边与下方菜单卡拉开层次，避免连续三块同色深靛卡 */
-  border: 1rpx solid rgba(240, 207, 148, 0.26);
 }
 .profile-guide__top {
   display: flex;
@@ -255,7 +266,7 @@ onShow(async () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(240, 207, 148, 0.14);
+  background: var(--spas-accent-soft, rgba(46, 125, 99, 0.14));
 }
 .profile-guide__text {
   flex: 1;
@@ -286,7 +297,7 @@ onShow(async () => {
 }
 .profile-guide__go {
   font-size: 24rpx;
-  color: $art-on-gold;
+  color: #ffffff;
   background: $art-accent;
   padding: 12rpx 36rpx;
   border-radius: 40rpx;
@@ -318,39 +329,44 @@ onShow(async () => {
   height: 64rpx;
   border-radius: 22rpx;
   flex-shrink: 0;
+  /* 淡色底的图标块：底色用很浅的同色系淡染，图标本身统一墨色，
+     保证在白色菜单卡上「看得见」——之前白图标 + 0.13 淡底几乎完全隐形。 */
+  background: rgba(21, 29, 51, 0.05);
 }
 .menu-item__icon--gold {
-  background: rgba(240, 207, 148, 0.14);
+  background: rgba(200, 163, 92, 0.18);
 }
 .menu-item__icon--jade {
-  background: rgba(140, 224, 210, 0.13);
+  background: rgba(31, 158, 154, 0.14);
 }
 .menu-item__icon--indigo {
-  background: rgba(185, 201, 255, 0.13);
+  background: rgba(94, 124, 226, 0.14);
 }
 .menu-item__icon--rose {
-  background: rgba(244, 188, 210, 0.13);
+  background: rgba(216, 120, 158, 0.14);
 }
 .menu-item__text {
   flex: 1;
 }
 .menu-item__status {
   font-size: 24rpx;
-  color: #ff9c9c;
+  color: #c8364f;
   margin-right: 8rpx;
 }
 .menu-item__status.ok {
-  color: #7fe0a8;
+  color: #12855b;
 }
 .logout-btn {
-  background-color: rgba(200,38,76,1)!important;
+  /* 退出登录不该是整页最抢眼的纯红色块：浅色体系下用淡红底 + 红字，
+     信息层级降下来，仍能一眼识别为危险操作。 */
   margin: $art-gap-lg 24rpx $art-page-bottom;
-  @include art-chip();
-  color: #ffffff;
   padding: 28rpx;
   border-radius: 56rpx;
   text-align: center;
   font-size: 30rpx;
+  color: #c8364f;
+  background: rgba(200, 54, 79, 0.09);
+  box-shadow: inset 0 0 0 1rpx rgba(200, 54, 79, 0.18);
 }
 .menu-item__arrow {
   flex-shrink: 0;

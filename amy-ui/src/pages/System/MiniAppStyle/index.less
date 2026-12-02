@@ -1,0 +1,277 @@
+.previewWrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 8px 0 16px;
+}
+
+.presetArea {
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.presetHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.presetGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+}
+
+.presetCard {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.2s, box-shadow 0.2s;
+
+    &:hover {
+        border-color: #91caff;
+        box-shadow: 0 4px 12px rgba(24, 90, 189, 0.12);
+    }
+}
+
+.presetSwatches {
+    display: flex;
+    height: 28px;
+    border-radius: 6px;
+    overflow: hidden;
+
+    span {
+        flex: 1;
+    }
+}
+
+.presetName {
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.85);
+}
+
+.presetDesc {
+    font-size: 11px;
+    color: rgba(0, 0, 0, 0.45);
+}
+
+.configNote {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: rgba(0, 0, 0, 0.65);
+}
+
+/* ============ 手机预览壳 ============ */
+.phone {
+    --mini-primary: #f0d49c;
+    --mini-primary-light: #d3a75b;
+    --mini-nav-bg: #14264C;
+    --mini-tab-active: #F0CF94;
+
+    position: relative;
+    width: 300px;
+    height: 590px;
+    box-sizing: border-box;
+    padding: 4px;
+    border-radius: 38px;
+    background: #eaf3ee;
+    box-shadow: 0 18px 44px rgba(46, 125, 99, 0.18);
+    overflow: hidden;
+}
+
+.statusBar {
+    height: 24px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    /* 深色导航底时由 --mini-nav-front 切到白字，与小程序原生行为一致 */
+    color: var(--mini-nav-front, #1b2340);
+    background: var(--mini-nav-bg);
+}
+
+.navBar {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--mini-nav-front, #1b2340);
+    background: var(--mini-nav-bg);
+}
+
+.screen {
+    position: absolute;
+    top: 68px;
+    bottom: 54px;
+    left: 4px;
+    right: 4px;
+    padding: 12px;
+    overflow: hidden;
+    /* 浅色磨砂需要一个可透视的底层：主题色光晕 + 浅色渐变，卡片压其上才看得出毛玻璃 */
+    background:
+        radial-gradient(circle at 10% 10%, var(--mini-accent-soft, rgba(95, 184, 154, 0.16)) 0%, transparent 48%),
+        radial-gradient(circle at 92% 68%, rgba(240, 200, 130, 0.16) 0%, transparent 44%),
+        linear-gradient(180deg, #f9fbfd 0%, #f0f4fa 52%, #f7f4fb 100%);
+}
+
+.hero {
+    padding: 16px 14px;
+    border-radius: 18px;
+    color: var(--mini-btn-text, #1b2c52);
+    background: linear-gradient(100deg, var(--mini-primary) 0%, var(--mini-primary-light) 100%);
+    box-shadow: 0 10px 24px rgba(60, 70, 140, 0.16);
+}
+
+.heroTag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 9px;
+    background: rgba(255, 255, 255, 0.22);
+}
+
+.heroTitle {
+    margin-top: 8px;
+    font-size: 17px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.heroDesc {
+    margin-top: 2px;
+    font-size: 10px;
+    opacity: 0.8;
+}
+
+.heroBtn {
+    margin-top: 12px;
+    padding: 6px 14px;
+    display: inline-block;
+    border-radius: 16px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--mini-primary);
+    background: #fff;
+}
+
+.card {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    color: #151d33;
+    background: var(--mini-card-bg, rgba(255, 255, 255, 0.78));
+    backdrop-filter: blur(10px);
+    box-shadow: 0 1px 3px rgba(21, 29, 51, 0.05),
+        0 8px 20px var(--mini-card-shadow, rgba(46, 125, 99, 0.12));
+}
+
+.cardTitle {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1b2340;
+}
+
+.chipRow {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.chip,
+.chipActive {
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-size: 9px;
+}
+
+.chip {
+    color: rgba(27, 35, 64, 0.7);
+    background: var(--mini-accent-soft, rgba(27, 35, 64, 0.06));
+}
+
+.chipActive {
+    color: #fff;
+    background: var(--mini-card-accent, var(--mini-primary));
+}
+
+.progress {
+    margin-top: 12px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--mini-accent-soft, rgba(27, 35, 64, 0.08));
+    overflow: hidden;
+}
+
+.progressFill {
+    display: block;
+    width: 60%;
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--mini-primary), var(--mini-primary-light));
+}
+
+.cardMeta {
+    margin-top: 6px;
+    font-size: 9px;
+    color: rgba(27, 35, 64, 0.5);
+}
+
+.primaryBtn {
+    margin-top: 14px;
+    padding: 10px;
+    border-radius: 22px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--mini-btn-text, #fff);
+    background: linear-gradient(100deg, var(--mini-primary) 0%, var(--mini-primary-light) 100%);
+    box-shadow: 0 8px 18px rgba(99, 91, 240, 0.28);
+}
+
+.tabBar {
+    position: absolute;
+    bottom: 4px;
+    left: 4px;
+    right: 4px;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    background: var(--mini-nav-bg, #eaf3ee);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--mini-tab-divider, rgba(27, 35, 64, 0.06));
+}
+
+.tabItem {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 9px;
+    color: var(--mini-tab-idle, #8a93b2);
+}
+
+.tabActive {
+    color: var(--mini-tab-active);
+}
+
+.tabIcon {
+    font-size: 15px;
+    line-height: 1;
+}

@@ -20,7 +20,7 @@ withDefaults(
   <view class="empty">
     <view class="empty__halo"></view>
     <view class="empty__icon">
-      <AppIcon v-if="!icon" :name="name" :size="76" color="#f0cf94" />
+      <AppIcon v-if="!icon" :name="name" :size="76" color="#a8791f" />
       <text v-else class="empty__emoji">{{ icon }}</text>
     </view>
     <text class="empty__text">{{ text }}</text>

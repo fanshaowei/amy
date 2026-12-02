@@ -438,7 +438,7 @@ onUnload(() => {
 </script>
 
 <template>
-  <view class="detail">
+  <view class="detail" :style="themeStyle">
     <CountdownBar :seconds="activity?.reservationStaySecond || 180" @timeout="onTimeout" />
 
     <PageHero
@@ -507,7 +507,7 @@ onUnload(() => {
       </view>
     </view>
 
-    <view class="submit-btn" :class="{ disabled: submitting }" @tap="onSubmit">
+    <view class="submit-btn" :class="{ disabled: submitting }" :style="goldButtonStyle" @tap="onSubmit">
       {{ submitting ? '提交中...' : '提交' }}
     </view>
 
@@ -538,7 +538,7 @@ onUnload(() => {
             </view>
             <text class="pick-item__check">{{ checkedFollowerIds.includes(item.userIdentityId) ? '✓' : '' }}</text>
           </view>
-          <view class="sheet__confirm" @tap="onFollowerPickerConfirm">确定</view>
+          <view class="sheet__confirm" :style="goldButtonStyle" @tap="onFollowerPickerConfirm">确定</view>
         </view>
       </view>
     </view>
@@ -589,7 +589,7 @@ onUnload(() => {
             />
           </view>
           <view class="field-err" v-if="followerErrors.idNum">{{ followerErrors.idNum }}</view>
-          <view class="sheet__confirm" :class="{ disabled: followerSubmitting }" @tap="onSubmitNewFollower">
+          <view class="sheet__confirm" :class="{ disabled: followerSubmitting }" :style="goldButtonStyle" @tap="onSubmitNewFollower">
             {{ followerSubmitting ? '保存中...' : '保存并使用' }}
           </view>
         </view>

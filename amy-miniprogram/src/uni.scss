@@ -10,16 +10,19 @@
  *   「半透明底色 + 渐变背景」，视觉仍然完整、功能不受影响（所以底色不能省）
  */
 
-/* ============ 主色板 ============ */
-$uni-color-primary: #5b6cf6;
-$uni-color-primary-light: #8b5cf6;
+/* ============ 主色板 ============
+ * 主色由后台「小程序样式」配置下发（sys_config: spas.mini.style），
+ * 通过页面根节点上的 CSS 变量 --spas-primary / --spas-primary-light 生效。
+ * 这里的 fallback 与后端默认值一致：配置未拉取到时视觉与改造前完全相同。 */
+$uni-color-primary: var(--spas-primary, #f0d49c);
+$uni-color-primary-light: var(--spas-primary-light, #d3a75b);
 $uni-color-success: #00b96b;
 $uni-color-warning: #ff9500;
 $uni-color-error: #f53f3f;
 
 /* 品牌渐变（按钮 / Logo / Hero） */
-$brand-gradient: linear-gradient(100deg, #5a6cf6 0%, #8b5cf6 100%);
-$brand-gradient-soft: linear-gradient(135deg, #6b7cf8 0%, #9b6cf8 100%);
+$brand-gradient: linear-gradient(100deg, var(--spas-primary, #f0d49c) 0%, var(--spas-primary-light, #d3a75b) 100%);
+$brand-gradient-soft: linear-gradient(135deg, var(--spas-primary, #f0d49c) 0%, var(--spas-primary-light, #d3a75b) 100%);
 
 /* ============ 太阳宫艺术副色 ============
  * 主色仍是蓝紫，用于交互与可读性；下面这一组只负责「氛围」：
@@ -35,16 +38,18 @@ $art-ink: #243a72;
 $art-gradient: linear-gradient(120deg, #1f9e9a 0%, #3b6fd4 52%, #7a5ce0 100%);
 $art-gradient-gold: linear-gradient(100deg, #cf9f52 0%, #f2d7a0 100%);
 
-/* ============ 深靛主题（全站统一） ============
- * 首页 Hero / 项目海报卡之后，其余页面与弹层也统一到这套「深靛玻璃 + 描金」语言。
- * 页面底层仍是浅色洱海水光，深靛卡片浮在其上，与首页 Hero 的处理方式一致。
- * 下面这几个变量只用于深靛卡片「内部」的文字与描金点缀，切勿用于浅底区域。 */
-$art-text-strong: #fffaf0;
-$art-text: rgba(255, 255, 255, 0.8);
-$art-text-dim: rgba(255, 255, 255, 0.5);
-$art-divider: rgba(240, 207, 148, 0.16);
-$art-accent: #f0cf94;
-$art-accent-jade: #8ce0d2;
+/* ============ 浅色磨砂主题（全站统一） ============
+ * 卡片是半透明浅色磨砂（见 art-card / art-dark-glass / art-strong），
+ * 浮在 App.vue 的浅色弥散光晕之上，光晕透出来才有毛玻璃质感。
+ * 所以卡片内部文字一律用深墨色；下面的变量已被全站引用，重定义即整站生效，
+ * 无需改动 159 处文字引用。 */
+$art-text-strong: #151d33;
+$art-text: rgba(21, 29, 51, 0.88);
+$art-text-dim: rgba(21, 29, 51, 0.56);
+$art-divider: rgba(21, 29, 51, 0.08);
+/* 强调色走主题色源派生的 CSS 变量；fallback 为墨绿，避免配置未拉取时偏色 */
+$art-accent: var(--spas-card-accent, #2e7d63);
+$art-accent-jade: #1f9e9a;
 $art-on-gold: #1b2c52;
 
 /* ============ 内页纵向节奏（全站统一） ============
@@ -148,31 +153,34 @@ $uni-border-radius-circle: 50%;
 
 /* 品牌主按钮 */
 @mixin brand-button($angle: 100deg) {
-  background: linear-gradient($angle, #5a6cf6 0%, #8b5cf6 100%);
+  background: linear-gradient($angle, var(--spas-primary, #f0d49c) 0%, var(--spas-primary-light, #d3a75b) 100%);
   box-shadow: $brand-shadow, inset 0 1rpx 0 rgba(255, 255, 255, 0.28);
 }
 
-/* 深靛艺术玻璃：与首页 Hero / 项目海报卡同一套语言，供快捷入口、动态、骨架复用。
- * 同样不描白边，靠投影与顶部一条极淡高光表达层次。 */
+/* 浅色磨砂玻璃：与首页 Hero / 项目海报卡同一套语言，供快捷入口、动态、骨架复用。
+ * 半透明淡染 + 背景模糊，透出 App.vue 的光晕；靠投影与顶部高光表达层次。 */
 @mixin art-dark-glass($radius: 28rpx) {
   box-sizing: border-box;
-  background-color: rgba(26, 44, 88, 0.84);
+  color: $art-text;
+  background-color: var(--spas-card-glass, rgba(255, 255, 255, 0.84));
   background-image: linear-gradient(
     120deg,
-    rgba(58, 84, 150, 0.32) 0%,
-    rgba(31, 138, 132, 0.12) 100%
+    var(--spas-card-glass-glow, rgba(255, 255, 255, 0.4)) 0%,
+    var(--spas-accent-soft, rgba(95, 184, 154, 0.14)) 100%
   );
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   backdrop-filter: blur(18px) saturate(160%);
   border-radius: $radius;
-  box-shadow: 0 16rpx 42rpx rgba(20, 34, 74, 0.22),
-    inset 0 1rpx 0 rgba(255, 255, 255, 0.12);
+  box-shadow: 0 2rpx 6rpx rgba(21, 29, 51, 0.04),
+    0 14rpx 36rpx var(--spas-card-shadow, rgba(46, 125, 99, 0.12)),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.85);
 }
 
 /* 海报卡上的暖金主按钮（深底上使用，文字为墨靛）。
  * 接收角度参数，与旧 brand-button 的调用方式兼容。 */
 @mixin art-gold-button($angle: 100deg) {
-  background: linear-gradient($angle, #f0d49c 0%, #d3a75b 100%);
+  /* 当前全站主按钮实际使用本 mixin，主色由后台配置下发；fallback 保持原暖金 */
+  background: linear-gradient($angle, var(--spas-primary, #f0d49c) 0%, var(--spas-primary-light, #d3a75b) 100%);
   color: $art-on-gold;
   box-shadow: 0 8rpx 22rpx rgba(12, 24, 52, 0.3),
     inset 0 1rpx 0 rgba(255, 255, 255, 0.45);
@@ -183,62 +191,64 @@ $uni-border-radius-circle: 50%;
  * 参数签名一致，页面只需把 @include 名字换掉即可，不必逐个改调用参数。
  * 一律不描白边：边界靠投影 + 顶部一条淡金高光表达。 */
 
-/* 深靛玻璃卡：$alpha / $blur 仅为兼容旧调用，底色固定，保证全站深浅一致 */
+/* 浅色磨砂玻璃卡：$alpha / $blur 仅为兼容旧调用，底色走派生变量，保证全站一致 */
 @mixin art-card($alpha: 0.84, $blur: 18px, $radius: 32rpx) {
   box-sizing: border-box;
-  /* 关键：卡片内未显式设色的文字默认继承浅色，否则会继承 page 的深色而看不见 */
+  /* 卡片内未显式设色的文字默认继承深墨色（浅底上才看得清） */
   color: $art-text;
-  background-color: rgba(20, 38, 78, 0.9);
+  background-color: var(--spas-card-bg, rgba(255, 255, 255, 0.78));
   background-image: linear-gradient(
     125deg,
-    rgba(46, 72, 134, 0.6) 0%,
-    rgba(20, 38, 78, 0) 58%
+    var(--spas-card-glow, rgba(255, 255, 255, 0.55)) 0%,
+    var(--spas-card-fade, rgba(255, 255, 255, 0)) 58%
   );
   -webkit-backdrop-filter: blur($blur) saturate(160%);
   backdrop-filter: blur($blur) saturate(160%);
   border-radius: $radius;
-  box-shadow: 0 18rpx 46rpx rgba(16, 30, 70, 0.24),
-    inset 0 1rpx 0 rgba(240, 207, 148, 0.2);
+  /* 双层投影：近距离一层负责"贴地"的边界感，远距离一层负责体积 */
+  box-shadow: 0 2rpx 6rpx rgba(21, 29, 51, 0.05),
+    0 18rpx 44rpx var(--spas-card-shadow, rgba(46, 125, 99, 0.12)),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.9);
 }
 
-/* 深底内嵌控件：输入框、日期胶囊、时段格、次按钮 */
+/* 浅底内嵌控件：输入框、日期胶囊、时段格、次按钮 */
 @mixin art-inset($radius: 24rpx) {
   box-sizing: border-box;
   color: $art-text;
-  background-color: rgba(255, 255, 255, 0.07);
+  background-color: var(--spas-accent-soft, rgba(27, 35, 64, 0.05));
   -webkit-backdrop-filter: blur(10px) saturate(150%);
   backdrop-filter: blur(10px) saturate(150%);
   border-radius: $radius;
-  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.06),
-    inset 0 2rpx 10rpx rgba(6, 16, 40, 0.16);
+  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.5),
+    inset 0 2rpx 10rpx rgba(27, 35, 64, 0.04);
 }
 
-/* 深底小标签 / 胶囊 / 次按钮 */
-@mixin art-chip($tint: rgba(255, 255, 255, 0.09)) {
+/* 浅底小标签 / 胶囊 / 次按钮 */
+@mixin art-chip($tint: transparent) {
   box-sizing: border-box;
   color: $art-text;
-  background-color: rgba(255, 255, 255, 0.09);
+  background-color: var(--spas-accent-soft, rgba(27, 35, 64, 0.05));
   -webkit-backdrop-filter: blur(12px) saturate(160%);
   backdrop-filter: blur(12px) saturate(160%);
-  box-shadow: 0 4rpx 16rpx rgba(10, 22, 52, 0.18),
-    inset 0 1rpx 0 rgba(240, 207, 148, 0.14);
+  box-shadow: 0 4rpx 16rpx rgba(46, 125, 99, 0.08),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.6);
 }
 
-/* 底部弹层：深靛实底，顶部一条描金线，压住滚动内容 */
+/* 底部弹层：接近实白的磨砂底，顶部一条高光，压住滚动内容 */
 @mixin art-strong($radius: 40rpx 40rpx 0 0) {
   box-sizing: border-box;
   color: $art-text;
-  background-color: rgba(16, 32, 66, 0.97);
+  background-color: var(--spas-card-solid, rgba(255, 255, 255, 0.9));
   background-image: linear-gradient(
     160deg,
-    rgba(46, 72, 134, 0.5) 0%,
-    rgba(16, 32, 66, 0) 46%
+    var(--spas-card-solid-glow, rgba(255, 255, 255, 0.5)) 0%,
+    var(--spas-card-solid-fade, rgba(255, 255, 255, 0)) 46%
   );
   -webkit-backdrop-filter: blur(26px) saturate(160%);
   backdrop-filter: blur(26px) saturate(160%);
   border-radius: $radius;
-  box-shadow: 0 -12rpx 48rpx rgba(10, 20, 48, 0.36),
-    inset 0 1rpx 0 rgba(240, 207, 148, 0.28);
+  box-shadow: 0 -12rpx 48rpx rgba(46, 125, 99, 0.16),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.9);
 }
 
 /* 弹层遮罩：轻模糊 + 压暗，突出上层玻璃面板 */

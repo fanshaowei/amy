@@ -24,8 +24,9 @@ export { getToken, setToken, clearToken, TOKEN_KEY } from './loginState'
  * - 正式环境：需替换为 HTTPS 域名，并在微信公众平台「开发管理 - 服务器域名」中配置为 request 合法域名
  * - 若网关路由为该模块配置了前缀 / StripPrefix，请在此处同步调整
  */
-export const BASE_URL = 'https://amy.we-link.com.cn/api'
-//export const BASE_URL = 'http://127.0.0.1:18080'
+// 本地联调：网关 18080（新接口只有本地 9401 代码有，线上尚未部署）
+export const BASE_URL = 'http://127.0.0.1:18080'
+//export const BASE_URL = 'https://amy.we-link.com.cn/api'
 
 /** 后端 R 的成功码 */
 const SUCCESS_CODE = 200

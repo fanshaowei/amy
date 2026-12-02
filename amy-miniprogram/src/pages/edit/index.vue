@@ -98,7 +98,7 @@ async function onSave() {
 </script>
 
 <template>
-  <view class="edit">
+  <view class="edit" :style="themeStyle">
     <PageHero title="编辑资料" eyebrow="PROFILE · 个人资料" subtitle="完善您的昵称与头像" compact flush />
     <view class="edit__avatar">
       <!-- #ifdef MP-WEIXIN -->
@@ -124,7 +124,7 @@ async function onSave() {
       </view>
     </view>
 
-    <view class="save-btn" :class="{ disabled: saving }" @tap="onSave">
+    <view class="save-btn" :class="{ disabled: saving }" :style="goldButtonStyle" @tap="onSave">
       {{ saving ? '保存中...' : '保存' }}
     </view>
   </view>

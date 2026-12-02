@@ -6,6 +6,7 @@ import { getActivities } from '@/api/activity'
 import { getNextDayReservations } from '@/api/reserve'
 import { getNotices } from '@/api/notice'
 import { useUserStore } from '@/stores/user'
+import { useThemeStore } from '@/stores/theme'
 import { maskName } from '@/utils'
 import { showError } from '@/utils/request'
 import { clearLoginPending, LOGIN_URL } from '@/utils/authGuard'
@@ -143,6 +144,9 @@ function goProfile() {
 }
 
 onShow(() => {
+  // tabBar 页面显示时顺带刷新主题（内部有节流），App.onLaunch 时 tabBar 未就绪的问题由 applyNative 覆盖
+  useThemeStore().refresh()
+  useThemeStore().applyNative()
   // 回到首页时清掉「待授权」标记：用户从任意入口放弃登录后都收敛到首页，
   // 下一次进入需登录的子页面才会重新拉起登录页
   clearLoginPending()
@@ -155,7 +159,7 @@ onPullDownRefresh(() => {
 </script>
 
 <template>
-  <view class="home">
+  <view class="home" :style="themeStyle">
     <!-- ============ 品牌 Hero：深靛玻璃 + 日轮 + 孔雀翎羽 ============ -->
     <view class="hero anim-up">
       <view class="hero__wave"></view>
@@ -168,7 +172,7 @@ onPullDownRefresh(() => {
         <view class="hero__slogan">孔雀 · 月光 · 洱海</view>
         <view class="hero__chips">
           <view class="hero__chip">
-            <AppIcon name="calendar" :size="22" color="#f0cf94" />
+            <AppIcon name="calendar" :size="22" color="#a8791f" />
             <text>{{ todayLabel }}</text>
           </view>
           <view class="hero__chip">
@@ -177,41 +181,39 @@ onPullDownRefresh(() => {
           </view>
         </view>
       </view>
-      <!-- ============ 通知公告条：紧贴 Hero 下方，单条滚动 ============ -->
-    <view v-if="announcements.length" class="announce anim-up notic">
-      <image class="announce__icon" src="/static/公告.png" mode="aspectFit" />
-      <text class="announce__label">通知公告：</text>
-      <swiper
-        class="announce__swiper"
-        vertical
-        autoplay
-        circular
-        :interval="3200"
-        :duration="480"
-      >
-        <swiper-item v-for="n in announcements" :key="n.noticeId">
-          <view class="announce__item" @tap="goNoticeList">
-            <text class="announce__text text-ellipsis">{{ n.noticeTitle }}</text>
-            <text class="announce__date">{{ (n.createTime || '').slice(5, 10) }}</text>
-          </view>
-        </swiper-item>
-      </swiper>
-    </view>
 
-    <view v-else class="announce anim-up notic">
-      <image class="announce__icon" src="/static/公告.png" mode="aspectFit" />
-      <text class="announce__label">通知公告：</text>
-      <view class="announce__item" @tap="goNoticeList">
-        <text class="announce__text text-ellipsis">暂无公告</text>
-        <text class="announce__date"> </text>
+      <!-- ============ 通知公告条：Hero 内部底部的磨砂信息条 ============ -->
+      <view class="announce anim-up" @tap="goNoticeList">
+        <view class="announce__mark">
+          <image class="announce__icon" src="/static/公告.png" mode="aspectFit" />
+        </view>
+        <text class="announce__label">公告</text>
+        <view class="announce__divider"></view>
+        <swiper
+          v-if="announcements.length"
+          class="announce__swiper"
+          vertical
+          autoplay
+          circular
+          :interval="3200"
+          :duration="480"
+        >
+          <swiper-item v-for="n in announcements" :key="n.noticeId">
+            <view class="announce__item">
+              <text class="announce__text text-ellipsis">{{ n.noticeTitle }}</text>
+              <text class="announce__date">{{ (n.createTime || '').slice(5, 10) }}</text>
+            </view>
+          </swiper-item>
+        </swiper>
+        <view v-else class="announce__item">
+          <text class="announce__text text-ellipsis">暂无公告</text>
+        </view>
+        <AppIcon class="announce__more" name="next" :size="18" color="#9aa3b8" />
       </view>
-    </view>
-      <view class="hero__emblem"><ArtEmblem :size="196" /></view>
-      <view class="hero__corner"></view>
-      
-    </view>
 
-    
+      <view class="hero__emblem"><ArtEmblem :size="176" /></view>
+      <view class="hero__corner"></view>
+    </view>
 
     <!-- ============ 搜索 ============ -->
     <view class="home__search anim-up--1">
@@ -235,28 +237,28 @@ onPullDownRefresh(() => {
     <!-- <view class="quick anim-up--1">
       <view class="quick__item" @tap="goRecords">
         <view class="quick__icon quick__icon--gold">
-          <AppIcon name="ticket" :size="36" color="#f0cf94" />
+          <AppIcon name="ticket" :size="36" color="#b07d24" />
         </view>
         <text class="quick__label">我的预约</text>
         <text class="quick__en">RECORDS</text>
       </view>
       <view class="quick__item" @tap="goVerify">
         <view class="quick__icon quick__icon--jade">
-          <AppIcon name="shield" :size="36" color="#8ce0d2" />
+          <AppIcon name="shield" :size="36" color="#1f8a68" />
         </view>
         <text class="quick__label">实名认证</text>
         <text class="quick__en">VERIFY</text>
       </view>
       <view class="quick__item" @tap="goAbout">
         <view class="quick__icon quick__icon--indigo">
-          <AppIcon name="info" :size="36" color="#b9c9ff" />
+          <AppIcon name="info" :size="36" color="#4a6fd4" />
         </view>
         <text class="quick__label">关于我们</text>
         <text class="quick__en">ABOUT</text>
       </view>
       <view class="quick__item" @tap="goProfile">
         <view class="quick__icon quick__icon--rose">
-          <AppIcon name="user" :size="36" color="#f4bcd2" />
+          <AppIcon name="user" :size="36" color="#c2537e" />
         </view>
         <text class="quick__label">我的资料</text>
         <text class="quick__en">PROFILE</text>
@@ -288,7 +290,7 @@ onPullDownRefresh(() => {
     <view v-if="noticeItems.length" class="notice anim-up--3">
       <view class="notice__head">
         <view class="notice__icon">
-          <AppIcon name="bell" :size="28" color="#f0cf94" />
+          <AppIcon name="bell" :size="28" color="#a8791f" />
         </view>
         <view class="notice__titles">
           <text class="notice__title">预约动态</text>
@@ -322,7 +324,7 @@ onPullDownRefresh(() => {
     <view v-else class="notice anim-up--3">
       <view class="notice__head">
         <view class="notice__icon">
-          <AppIcon name="bell" :size="28" color="#f0cf94" />
+          <AppIcon name="bell" :size="28" color="#a8791f" />
         </view>
         <view class="notice__titles">
           <text class="notice__title">预约动态</text>
@@ -358,16 +360,16 @@ onPullDownRefresh(() => {
 .hero {
   position: relative;
   margin: 16rpx 24rpx 0;
-  height: 340rpx;
   border-radius: 36rpx;
   overflow: hidden;
   box-sizing: border-box;
-  padding: 32rpx 30rpx;
-  background-color: rgba(36, 58, 114, 0.82);
-  background-image: linear-gradient(118deg, rgba(32, 51, 106, 0.94) 0%, rgba(30, 92, 130, 0.86) 52%, rgba(31, 138, 132, 0.76) 100%);
+  /* 高度交给内容：公告条是 Hero 的最后一行，固定高度会把它裁掉半截 */
+  padding: 32rpx 30rpx 24rpx;
+  background-color: var(--spas-card-glass, rgba(255, 255, 255, 0.88));
+  background-image: linear-gradient(118deg, rgba(255, 255, 255, 0.9) 0%, var(--spas-card-glow, rgba(255, 255, 255, 0.55)) 52%, var(--spas-accent-soft, rgba(95, 184, 154, 0.18)) 100%);
   -webkit-backdrop-filter: blur(20px) saturate(170%);
   backdrop-filter: blur(20px) saturate(170%);
-  box-shadow: 0 20rpx 52rpx rgba(20, 36, 82, 0.3), inset 0 1rpx 0 rgba(255, 255, 255, 0.18);
+  box-shadow: 0 20rpx 52rpx var(--spas-card-shadow, rgba(46, 125, 99, 0.14)), inset 0 1rpx 0 rgba(255, 255, 255, 0.8);
 }
 /* 底部水波弧：两层半透明椭圆叠出洱海水光 */
 .hero__wave {
@@ -377,8 +379,8 @@ onPullDownRefresh(() => {
   bottom: -230rpx;
   height: 300rpx;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.09);
-  box-shadow: 0 -30rpx 0 rgba(255, 255, 255, 0.05);
+  background: rgba(21, 29, 51, 0.03);
+  box-shadow: 0 -30rpx 0 rgba(21, 29, 51, 0.02);
 }
 .hero__corner {
   position: absolute;
@@ -400,7 +402,7 @@ onPullDownRefresh(() => {
   gap: 12rpx;
   font-size: 18rpx;
   letter-spacing: 2rpx;
-  color: rgba(240, 207, 148, 0.94);
+  color: rgba(168, 121, 31, 0.94);
   margin-bottom: 12rpx;
 }
 .hero__rule {
@@ -411,22 +413,21 @@ onPullDownRefresh(() => {
   font-weight: 700;
   line-height: 1.24;
   letter-spacing: 2rpx;
-  color: #fffaf0;
-  text-shadow: 0 2rpx 12rpx rgba(12, 28, 70, 0.28);
+  color: #151d33;
 }
 .hero__title-accent {
   display: block;
   font-size: 26rpx;
   font-weight: 500;
   letter-spacing: 6rpx;
-  color: #f0cf94;
+  color: #a8791f;
   margin-top: 4rpx;
 }
 .hero__slogan {
   margin-top: 10rpx;
   font-size: 20rpx;
   letter-spacing: 1rpx;
-  color: rgba(255, 255, 255, 0.74);
+  color: rgba(27, 35, 64, 0.74);
 }
 .hero__chips {
   display: flex;
@@ -441,8 +442,10 @@ onPullDownRefresh(() => {
   padding: 8rpx 16rpx;
   border-radius: 24rpx;
   font-size: 20rpx;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.14);
+  color: rgba(21, 29, 51, 0.82);
+  /* 近白底上用 0.14 的白几乎等于隐形，改成能压住背景的实白 + 细投影 */
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 2rpx 8rpx rgba(21, 29, 51, 0.06);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
@@ -450,8 +453,8 @@ onPullDownRefresh(() => {
   width: 10rpx;
   height: 10rpx;
   border-radius: 50%;
-  background: #8ce6cf;
-  box-shadow: 0 0 10rpx #8ce6cf;
+  background: #12a37a;
+  box-shadow: 0 0 10rpx rgba(18, 163, 122, 0.6);
   animation: notice-pulse 1.8s ease-in-out infinite;
 }
 .hero__emblem {
@@ -468,7 +471,9 @@ onPullDownRefresh(() => {
 }
 .search-box {
   @include glass-inset(36rpx);
-  background: rgba(255, 255, 255, 0.66);
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 2rpx 6rpx rgba(21, 29, 51, 0.04),
+    0 8rpx 20rpx rgba(21, 29, 51, 0.04);
   height: 76rpx;
   display: flex;
   align-items: center;
@@ -518,19 +523,19 @@ onPullDownRefresh(() => {
   margin-bottom: 10rpx;
   box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.14);
 }
-.quick__icon--gold { background: rgba(240, 207, 148, 0.14); }
-.quick__icon--jade { background: rgba(140, 224, 210, 0.13); }
-.quick__icon--indigo { background: rgba(185, 201, 255, 0.13); }
-.quick__icon--rose { background: rgba(244, 188, 210, 0.13); }
+.quick__icon--gold { background: rgba(200, 163, 92, 0.2); }
+.quick__icon--jade { background: rgba(31, 158, 154, 0.14); }
+.quick__icon--indigo { background: rgba(94, 124, 226, 0.14); }
+.quick__icon--rose { background: rgba(216, 120, 158, 0.14); }
 .quick__label {
   font-size: 24rpx;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.94);
+  color: $art-text-strong;
 }
 .quick__en {
   font-size: 16rpx;
   letter-spacing: 1rpx;
-  color: rgba(255, 255, 255, 0.46);
+  color: $art-text-dim;
 }
 
 /* ==================== 骨架屏 ==================== */
@@ -545,7 +550,7 @@ onPullDownRefresh(() => {
 }
 .skeleton__pic {
   height: 300rpx;
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0.04) 20%, rgba(255, 255, 255, 0.13) 50%, rgba(255, 255, 255, 0.04) 80%);
+  background: linear-gradient(100deg, rgba(21, 29, 51, 0.03) 20%, rgba(21, 29, 51, 0.07) 50%, rgba(21, 29, 51, 0.03) 80%);
   background-size: 300% 100%;
   animation: skeleton-flow 1.6s linear infinite;
 }
@@ -553,7 +558,7 @@ onPullDownRefresh(() => {
   height: 24rpx;
   margin: 28rpx 32rpx 0;
   border-radius: 12rpx;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(21, 29, 51, 0.06);
   width: 60%;
 }
 .skeleton__line--title {
@@ -564,7 +569,7 @@ onPullDownRefresh(() => {
   height: 120rpx;
   margin: 28rpx 32rpx 0;
   border-radius: 20rpx;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(21, 29, 51, 0.045);
 }
 @keyframes skeleton-flow {
   0% { background-position: 100% 0; }
@@ -603,16 +608,16 @@ onPullDownRefresh(() => {
   font-size: 27rpx;
   font-weight: 700;
   letter-spacing: 1rpx;
-  color: rgba(255, 255, 255, 0.94);
+  color: $art-text-strong;
 }
 .notice__en {
   font-size: 16rpx;
   letter-spacing: 1.6rpx;
-  color: rgba(255, 255, 255, 0.46);
+  color: $art-text-dim;
 }
 .notice__count {
   font-size: 22rpx;
-  color: #f0cf94;
+  color: $art-accent;
   font-weight: 600;
 }
 .notice__divider {
@@ -627,7 +632,7 @@ onPullDownRefresh(() => {
   height: 44rpx;
   line-height: 44rpx;
   font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.72);
+  color: $art-text;
   display: flex;
   align-items: center;
 }
@@ -635,10 +640,10 @@ onPullDownRefresh(() => {
   width: 8rpx;
   height: 8rpx;
   border-radius: 50%;
-  background: #8ce0d2;
+  background: $art-accent;
   margin-right: 12rpx;
   flex-shrink: 0;
-  opacity: 0.72;
+  opacity: 0.7;
 }
 @keyframes notice-pulse {
   0%,
@@ -646,50 +651,88 @@ onPullDownRefresh(() => {
   50% { opacity: 0.4; transform: scale(0.7); }
 }
 
-/* ==================== 通知公告条（紧贴 Hero 下方） ==================== */
+/* ==================== 通知公告条（Hero 内的最后一行） ==================== */
 .announce {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 10rpx;
-  margin: 16rpx 24rpx 0;
-  padding: 0 22rpx;
-  height: 68rpx;
-  @include art-dark-glass(20rpx);
+  margin-top: 24rpx;
+  padding: 0 14rpx 0 10rpx;
+  height: 66rpx;
+  box-sizing: border-box;
+  border-radius: 16rpx;
+  /* Hero 本身是 0.88 的浅色磨砂，公告条要比它更透一点、更亮一点，
+     靠顶部高光和一层极淡投影区分层次，不用彩色渐变、不描白边 */
+  background-color: rgba(255, 255, 255, 0.6);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.92),
+    0 2rpx 10rpx rgba(21, 29, 51, 0.045);
   overflow: hidden;
 }
-.announce__icon {
+/* 公告图标底座：主题色淡底圆角方块，把黄色小喇叭从白底上托起来 */
+.announce__mark {
   flex-shrink: 0;
-  width: 36rpx;
-  height: 44rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 12rpx;
+  background: var(--spas-accent-soft, rgba(46, 125, 99, 0.14));
+}
+.announce__icon {
+  width: 24rpx;
+  height: 30rpx;
 }
 .announce__label {
   flex-shrink: 0;
-  font-size: 22rpx;
+  font-size: 21rpx;
   font-weight: 600;
   letter-spacing: 1rpx;
-  color: #f0cf94;
+  color: $art-accent;
+}
+.announce__divider {
+  flex-shrink: 0;
+  width: 1rpx;
+  height: 22rpx;
+  background: rgba(21, 29, 51, 0.1);
 }
 .announce__swiper {
   flex: 1;
   min-width: 0;
-  height: 68rpx;
+  height: 66rpx;
 }
 .announce__item {
-  height: 68rpx;
+  flex: 1;
+  min-width: 0;
+  height: 66rpx;
   display: flex;
   align-items: center;
+  gap: 12rpx;
 }
 .announce__text {
   flex: 1;
   min-width: 0;
   font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.78);
+  color: $art-text;
 }
+/* 日期做成小胶囊：定宽，不再因为右侧被裁而露出半个 "11-1" */
 .announce__date {
   flex-shrink: 0;
-  margin-left: 16rpx;
-  font-size: 20rpx;
-  color: rgba(255, 255, 255, 0.4);
+  padding: 0 8rpx;
+  height: 28rpx;
+  line-height: 28rpx;
+  border-radius: 8rpx;
+  font-size: 18rpx;
+  color: $art-text-dim;
+  background: rgba(255, 255, 255, 0.66);
+}
+.announce__more {
+  flex-shrink: 0;
+  opacity: 0.62;
 }
 
 /* ==================== 页脚 ==================== */
@@ -710,14 +753,5 @@ onPullDownRefresh(() => {
 .home__footer-star {
   color: $art-gold;
   font-size: 22rpx;
-}
-.notic {
-    background-color: rgba(0,0,0,0.5);
-    padding: 0rpx 10rpx;
-    margin-top: 16rpx;
-    margin-bottom: 0rpx;
-    margin-right: 0rpx;
-    margin-left: 0rpx;
-    height: 56rpx;
 }
 </style>

@@ -39,7 +39,7 @@ onLoad((query) => {
 </script>
 
 <template>
-  <view class="notice-detail">
+  <view class="notice-detail" :style="themeStyle">
     <PageHero title="公告详情" eyebrow="NOTICE · SUN PALACE" compact flush />
 
     <view v-if="loading" class="notice-detail__loading">

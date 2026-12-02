@@ -48,17 +48,17 @@ withDefaults(
   overflow: hidden;
   box-sizing: border-box;
   padding: 30rpx 28rpx;
-  background-color: rgba(36, 58, 114, 0.86);
+  background-color: var(--spas-card-glass, rgba(255, 255, 255, 0.88));
   background-image: linear-gradient(
     118deg,
-    rgba(32, 51, 106, 0.96) 0%,
-    rgba(30, 92, 130, 0.9) 54%,
-    rgba(31, 138, 132, 0.8) 100%
+    rgba(255, 255, 255, 0.88) 0%,
+    var(--spas-card-glow, rgba(255, 255, 255, 0.55)) 54%,
+    var(--spas-accent-soft, rgba(95, 184, 154, 0.18)) 100%
   );
   -webkit-backdrop-filter: blur(20px) saturate(170%);
   backdrop-filter: blur(20px) saturate(170%);
-  box-shadow: 0 18rpx 46rpx rgba(20, 36, 82, 0.26),
-    inset 0 1rpx 0 rgba(240, 207, 148, 0.2);
+  box-shadow: 0 18rpx 46rpx var(--spas-card-shadow, rgba(46, 125, 99, 0.14)),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.8);
 }
 .ph--compact {
   height: 184rpx;
@@ -97,7 +97,7 @@ withDefaults(
   gap: 12rpx;
   font-size: 17rpx;
   letter-spacing: 2rpx;
-  color: rgba(240, 207, 148, 0.94);
+  color: rgba(168, 121, 31, 0.94);
   margin-bottom: 12rpx;
 }
 .ph__rule {
@@ -108,14 +108,14 @@ withDefaults(
   font-weight: 700;
   line-height: 1.24;
   letter-spacing: 2rpx;
-  color: #fffaf0;
+  color: #1b2340;
   text-shadow: 0 2rpx 12rpx rgba(12, 28, 70, 0.3);
 }
 .ph__sub {
   margin-top: 1rpx;
   font-size: 21rpx;
   letter-spacing: 1rpx;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(27, 35, 64, 0.72);
   /* 组件样式隔离，不能依赖 App.vue 的全局 text-ellipsis，这里内聚一份 */
   overflow: hidden;
 }
