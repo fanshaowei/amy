@@ -26,20 +26,11 @@ const defaultAvatar = 'https://i.pravatar.cc/120?img=12'
 const isVerified = computed(() => !!userStore.user?.isVerified)
 
 /**
- * 首登资料引导：store 已综合「登录态 / 是否忽略过 / 资料是否完整」，
- * 这里只做展示。它是非阻断的，用户可跳过，也可直接点上方会员卡去编辑资料。
+ * 资料未补全提示：store 已综合「登录态 / 是否忽略过 / 资料是否完整」，
+ * 这里只做展示。它只是会员卡内的一行小字，不是独立卡片，也不阻断任何操作；
+ * 点击走会员卡本身的 onCardClick（同一个入口：编辑资料页）。
  */
 const showProfileGuide = computed(() => userStore.loggedIn && userStore.profileGuidePending)
-
-function onGuideGo() {
-  // 跳转时不清标记：用户中途返回，下次进「我的」还能看到；
-  // 只有在编辑资料页保存成功才持久忽略（stores/user.ts#updateProfile）
-  uni.navigateTo({ url: '/pages/edit/index' })
-}
-
-function onGuideSkip() {
-  userStore.dismissProfileGuide()
-}
 
 function onCardClick() {
   if (userStore.loggedIn) {
@@ -131,25 +122,15 @@ onShow(async () => {
       <view class="mine__info">
         <view class="mine__nick">{{ nickname }}</view>
         <view class="mine__meta">{{ meta }}</view>
+        <!-- 资料未补全时在会员卡内补一行轻提示：
+             与右侧「编辑 ›」是同一个入口，不再单独占一张卡（原来那张卡夹在
+             会员卡与菜单之间，破坏节奏且与会员卡重复指路）。 -->
+        <view v-if="showProfileGuide" class="mine__hint">
+          <text class="mine__hint-dot"></text>
+          <text>点击补全头像昵称</text>
+        </view>
       </view>
       <text class="mine__edit">编辑 ›</text>
-    </view>
-
-    <!-- 资料引导：只在资料不完整且未主动忽略时出现，可跳过、不阻断其它操作 -->
-    <view v-if="showProfileGuide" class="profile-guide">
-      <view class="profile-guide__top">
-        <view class="profile-guide__badge">
-          <AppIcon name="info" :size="30" color="#41506e" />
-        </view>
-        <view class="profile-guide__text">
-          <view class="profile-guide__title">设置头像和昵称</view>
-          <view class="profile-guide__desc">让预约信息更好辨认，也可以稍后再设置</view>
-        </view>
-      </view>
-      <view class="profile-guide__actions">
-        <text class="profile-guide__skip" @tap="onGuideSkip">暂不设置</text>
-        <view class="profile-guide__go" @tap="onGuideGo">去设置</view>
-      </view>
     </view>
 
     <view class="mine__menu">
@@ -248,59 +229,21 @@ onShow(async () => {
   font-size: 26rpx;
   font-weight: 500;
 }
-.profile-guide {
-  @include art-card(0.72, 18px, 24rpx);
-  margin: $art-gap 24rpx 0;
-  padding: 28rpx 32rpx;
-}
-.profile-guide__top {
+/* 会员卡内的补全提示：一行小字 + 主题色圆点，替代原来的整张引导卡 */
+.mine__hint {
   display: flex;
   align-items: center;
-  gap: 20rpx;
-}
-.profile-guide__badge {
-  width: 56rpx;
-  height: 56rpx;
-  border-radius: 50%;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--spas-accent-soft, rgba(46, 125, 99, 0.14));
-}
-.profile-guide__text {
-  flex: 1;
-  min-width: 0;
-}
-.profile-guide__title {
-  font-size: 28rpx;
-  font-weight: 500;
-  color: $art-text-strong;
-}
-.profile-guide__desc {
+  gap: 10rpx;
+  margin-top: 12rpx;
   font-size: 22rpx;
-  color: $art-text-dim;
-  margin-top: 6rpx;
-  line-height: 1.5;
+  /* 正文用常规墨色保证可读，主题色只用在圆点上（强调色直接当文字色在浅底上偏淡） */
+  color: $art-text;
 }
-.profile-guide__actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 32rpx;
-  margin-top: 24rpx;
-}
-.profile-guide__skip {
-  font-size: 24rpx;
-  color: $art-text-dim;
-  padding: 10rpx 8rpx;
-}
-.profile-guide__go {
-  font-size: 24rpx;
-  color: #ffffff;
+.mine__hint-dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
   background: $art-accent;
-  padding: 12rpx 36rpx;
-  border-radius: 40rpx;
 }
 .mine__menu {
   @include art-card(0.58, 18px, 32rpx);
