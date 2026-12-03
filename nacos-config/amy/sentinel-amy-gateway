@@ -1,34 +1,50 @@
 [
     {
-        "resource": "amy-auth",
-        "count": 500,
+        "resource": "amy-spas-mina",
+        "resourceMode": 0,
         "grade": 1,
-        "limitApp": "default",
-        "strategy": 0,
-        "controlBehavior": 0
+        "count": 10,
+        "intervalSec": 1,
+        "paramItem": { "parseStrategy": 0 }
     },
-	{
-        "resource": "amy-system",
-        "count": 1000,
+    {
+        "resource": "amy-biz-sun-palace-art-space",
+        "resourceMode": 0,
         "grade": 1,
-        "limitApp": "default",
-        "strategy": 0,
-        "controlBehavior": 0
+        "count": 100,
+        "intervalSec": 1
     },
-	{
-        "resource": "amy-gen",
-        "count": 200,
-        "grade": 1,
-        "limitApp": "default",
-        "strategy": 0,
-        "controlBehavior": 0
+    {
+        "resource": "amy-auth", 
+        "count": 50, 
+        "intervalSec": 1, 
+        "paramItem": {
+            "parseStrategy": 0, 
+            "fieldName": null, 
+            "pattern": null, 
+            "matchStrategy": 0
+       }
     },
-	{
-        "resource": "amy-job",
-        "count": 300,
-        "grade": 1,
-        "limitApp": "default",
-        "strategy": 0,
-        "controlBehavior": 0
+    {
+        "resource": "amy-system", 
+        "count": 50, 
+        "intervalSec": 1, 
+        "paramItem": {
+            "parseStrategy": 0, 
+            "fieldName": null, 
+            "pattern": null, 
+            "matchStrategy": 0
+       }
+    },
+    {
+        "resource": "amy-job", 
+        "count": 50, 
+        "intervalSec": 1, 
+        "paramItem": {
+            "parseStrategy": 0, 
+            "fieldName": null, 
+            "pattern": null, 
+            "matchStrategy": 0
+       }
     }
 ]

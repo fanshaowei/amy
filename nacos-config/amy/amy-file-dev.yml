@@ -1,6 +1,7 @@
-# 本地文件上传
+# 本地文件上传    
 file:
-    path: /Users/fantasyfan/opt/amy/uploadPath
+    # domain: http://amy.we-link.com.cn
+    path: /www/wwwroot/uploadPath
     prefix: /upload/amy/statics
 
 # FastDFS配置
@@ -20,6 +21,6 @@ minio:
   # 防盗链配置
 referer:
   # 防盗链开关
-  enabled: false
+  enabled: true
   # 允许的域名列表
-  allowed-domains: localhost,127.0.0.1,amy.vip,www.amy.vip
+  allowed-domains: amy.we-link.com.cn,www.ylptyg.cn,servicewechat.com/wx893f15a1ddc9dacd,servicewechat.com

@@ -1,42 +1,21 @@
+spas:
+  verify-code-effective-duration: 1
+  file-domain: http://amy.we-link.com.cn/upload
+
 ali:
   id-check:
     url: https://zidv2.market.alicloudapi.com/idcheck/Post
-    appKey: 205049313
-    appSecret: e78CNtun9yTqYVd9bon2HFdt6Gfj8Wlr
-    appCode: 5a6e65bbccdf4ab48a897e28d90ba53e
-    # appKey: 204656785
-    # appSecret: PV4JnCCmlQjv0zYOlVJLYoJyhDbGxxPO
-    # appCode: 2bac354a66ce4403adda0a229097ed9d
-
-# 滑动拼图验证码（aj-captcha）：小程序端预约提交前人机校验
-aj:
-  captcha:
-    # 验证码类型：滑动拼图
-    type: blockPuzzle
-    # 缓存类型：redis（多实例部署安全）；若仅单实例可改 local
-    cache-type: redis
-    # 右下角水印文字：留空关闭（核心包画进底图的文字无抗锯齿，放大后边缘锯齿、过于锐利）
-    water-mark: ''
-    # 滑动校验允许误差（像素）
-    slip-offset: 5
-    # 坐标 AES 加密
-    aes-status: true
-    # 滑块干扰项（0/1/2）
-    interference-options: 1
-    # 分钟级频控开关（开启后 /captcha/get、/captcha/check、verification 均受限流保护）
-    req-frequency-limit-enable: true
-    req-get-lock-limit: 5
-    req-get-lock-seconds: 300
-    req-get-minute-limit: 60
-    req-check-minute-limit: 60
-    req-verify-minute-limit: 60
-
+    appKey: 204656785
+    appSecret: PV4JnCCmlQjv0zYOlVJLYoJyhDbGxxPO
+    appCode: 2bac354a66ce4403adda0a229097ed9d
 
 wx:
   miniapp:
     # 小程序配置(必填)
-    appid: wx5560514fdc2eea97
-    secret: 3bf0ea0290eb8bfa857964844e8207f6
+    #appid: wx5560514fdc2eea97
+    #secret: 3bf0ea0290eb8bfa857964844e8207f6
+    appid: wx893f15a1ddc9dacd
+    secret: f457470a5764e8a903b599778296c555
     token: f1d06df7ed8ce53f28f63fb41376cd6d
     aesKey: 56a331f13d3a09e62e9f95b0e25b2bf1
     # 消息格式，XML或者JSON.
@@ -70,13 +49,15 @@ spring:
     redis:
       host: localhost
       port: 6379
+  # jackson:
+  #   time-zone: Asia/Shanghai
 
   datasource:
     druid:
       stat-view-servlet:
         enabled: true
-        loginUsername: root
-        loginPassword: fansw!@#
+        loginUsername: amy
+        loginPassword: Y63tirTd8XK43Nrw
     dynamic:
       druid:
         initial-size: 5
@@ -100,40 +81,33 @@ spring:
           master:
             driver-class-name: com.mysql.cj.jdbc.Driver
             url: jdbc:mysql://localhost:3306/amy?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
-            username: root
-            password: fansw!@#
-          # 从库数据源
-          # slave:
-            # username:
-            # password:
-            # url:
-            # driver-class-name:
-
-  # 临时绕过：根 pom 把 Spring Boot 升到 4.1.1，但 Spring Cloud 仍是 2025.1.1（仅支持 Boot 4.0.x）。
-  # 等统一升级 Spring Cloud train 后再删掉。
-  # cloud:
-  #   compatibility-verifier:
-  #     enabled: false
-
-# mybatis配置
-# mybatis:
-#     typeAliasesPackage: com.amy.sunpalaceartspace
-#     mapperLocations: classpath:mapper/**/*.xml
+            username: amy
+            password: Y63tirTd8XK43Nrw
 
 rocketmq:
   name-server: 127.0.0.1:9876
   producer:
     # 生产者组名称
     group: amy_message_spas_mq_consumer_group
-
-# springdoc配置
-springdoc:
-  gatewayUrl: http://localhost:18080/${spring.application.name}
-  api-docs:
-    enabled: true
-  info:
-    title: '微信模块接口文档'
-    description: '微信模块接口描述'
-    contact:
-      name: amy
-      url: https://amy.vip
+# 滑动拼图验证码（aj-captcha）：小程序端预约提交前人机校验
+aj:
+  captcha:
+    # 验证码类型：滑动拼图
+    type: blockPuzzle
+    # 缓存类型：redis（多实例部署安全）；若仅单实例可改 local
+    cache-type: redis
+    # 右下角水印文字
+    water-mark: 太阳宫艺术空间
+    # 滑动校验允许误差（像素）
+    slip-offset: 5
+    # 坐标 AES 加密
+    aes-status: true
+    # 滑块干扰项（0/1/2）
+    interference-options: 1
+    # 分钟级频控开关（开启后 /captcha/get、/captcha/check、verification 均受限流保护）
+    req-frequency-limit-enable: true
+    req-get-lock-limit: 5
+    req-get-lock-seconds: 300
+    req-get-minute-limit: 60
+    req-check-minute-limit: 60
+    req-verify-minute-limit: 60
