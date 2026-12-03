@@ -18,6 +18,12 @@ export interface MiniAppTheme {
     tabSelectedColor: string
     /** 卡片基准色：深色卡片/弹层由此提亮/压暗派生 */
     cardBackground: string
+    /**
+     * 纹章 / logo 图片地址（首页 Hero 与各子页 PageHero 共用）。
+     * 空字符串 = 不显示纹章（当前状态：客户不喜欢原有 CSS 纹章）。
+     * 后端可在 spas.mini.style 里下发；支持 http(s) 绝对地址或 / 开头的站内路径。
+     */
+    emblemSrc: string
 }
 
 /** 与后端 MinaAppStyleResp.defaults() 保持一致：暖金主按钮，保证默认视觉不突变 */
@@ -27,6 +33,8 @@ export const DEFAULT_MINI_THEME: MiniAppTheme = {
     navBackground: '#EAF3EE',
     tabSelectedColor: '#2E7D63',
     cardBackground: '#5FB89A',
+    /** 默认为空：不渲染纹章，等后台配置图片后全站自动出现 */
+    emblemSrc: '',
 }
 
 const HEX_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/
@@ -41,12 +49,15 @@ export function normalizeTheme(raw: unknown): MiniAppTheme {
             ? candidate
             : DEFAULT_MINI_THEME[key]
     }
+    // 图片地址不是色值，单独校验：只要求是字符串，空白串归一成「不显示」
+    const src = typeof value.emblemSrc === 'string' ? value.emblemSrc.trim() : ''
     return {
         primary: pick('primary'),
         primaryLight: pick('primaryLight'),
         navBackground: pick('navBackground'),
         tabSelectedColor: pick('tabSelectedColor'),
         cardBackground: pick('cardBackground'),
+        emblemSrc: src,
     }
 }
 

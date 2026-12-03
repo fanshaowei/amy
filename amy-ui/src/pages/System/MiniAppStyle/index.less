@@ -130,11 +130,22 @@
 }
 
 .hero {
+    position: relative;
     padding: 16px 14px;
     border-radius: 18px;
     color: var(--mini-btn-text, #1b2c52);
     background: linear-gradient(100deg, var(--mini-primary) 0%, var(--mini-primary-light) 100%);
     box-shadow: 0 10px 24px rgba(60, 70, 140, 0.16);
+}
+
+/* 预览里的纹章：绝对定位到 Hero 右上角，不挤占标题排版 */
+.heroEmblem {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 42px;
+    height: 42px;
+    object-fit: contain;
 }
 
 .heroTag {

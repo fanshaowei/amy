@@ -39,12 +39,6 @@ export interface ProjectRecord {
     createTime?: string
 }
 
-/** 文件服务上传结果 */
-export interface UploadResult {
-    name: string;
-    url: string
-}
-
 /**
  * 读接口：services 适配层统一把后端返回的<b>资源 key</b>转成同源可访问地址。
  * 页面/组件拿到的始终是可直接用于展示的地址，无需各自拼前缀。
@@ -90,11 +84,3 @@ export const addProject = (data: ProjectRecord) => request('/spas/project', {met
 export const updateProject = (data: ProjectRecord) => request('/spas/project', {method: 'PUT', data: toSubmitData(data)});
 export const deleteProjects = (projectIds: React.Key[]) => request(`/spas/project/${projectIds.join(',')}`, {method: 'DELETE'});
 export const refreshProject = (projectIds: React.Key[]) => request('/spas/inner/reservationStock/releaseBatch1', {method: 'POST'});
-
-/** 上传图片，走网关文件服务 /file/upload；返回的 url 是 key，在此统一解析成可预览地址 */
-export const uploadImage = async (file: File) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    const res = await request<RuoYiResponse<UploadResult>>('/file/upload', {method: 'POST', data: formData});
-    return res?.data ? {...res, data: {...res.data, url: resolveFileSrc(res.data.url)}} : res;
-};

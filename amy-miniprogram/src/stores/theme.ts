@@ -84,6 +84,7 @@ export const useThemeStore = defineStore('theme', {
                 || theme.navBackground !== this.navBackground
                 || theme.tabSelectedColor !== this.tabSelectedColor
                 || theme.cardBackground !== this.cardBackground
+                || theme.emblemSrc !== this.emblemSrc
         },
 
         apply(theme: MiniAppTheme) {
@@ -92,6 +93,7 @@ export const useThemeStore = defineStore('theme', {
             this.navBackground = theme.navBackground
             this.tabSelectedColor = theme.tabSelectedColor
             this.cardBackground = theme.cardBackground
+            this.emblemSrc = theme.emblemSrc
         },
 
         persist() {
@@ -102,6 +104,7 @@ export const useThemeStore = defineStore('theme', {
                     navBackground: this.navBackground,
                     tabSelectedColor: this.tabSelectedColor,
                     cardBackground: this.cardBackground,
+                    emblemSrc: this.emblemSrc,
                 })
             } catch (e) {
                 console.error('persist theme failed', e)

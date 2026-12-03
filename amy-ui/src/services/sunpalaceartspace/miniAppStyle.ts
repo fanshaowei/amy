@@ -1,5 +1,6 @@
 import {request} from '@umijs/max';
 import type {RuoYiResponse} from '@/types/api';
+import {resolveFileSrc, toStoredKey} from '@/utils/fileUrl';
 
 /**
  * 小程序主题配置（独立参数 spas.mini.style）
@@ -19,6 +20,12 @@ export interface MiniAppStyle {
     tabSelectedColor: string;
     /** 卡片基准色：深色卡片/弹层由此提亮/压暗派生 */
     cardBackground: string;
+    /**
+     * 纹章图 / Logo（首页 Hero 与各子页 PageHero 共用同一张）。
+     * 库里存资源 key，本文件负责「读转地址、写还原 key」，与项目封面上传同一套约定。
+     * 空串 = 不显示纹章（客户当前要求留空）。
+     */
+    emblemSrc?: string;
 }
 
 /** 与后端 MinaAppStyleResp.defaults() 保持一致 */
@@ -29,10 +36,18 @@ export const DEFAULT_MINI_APP_STYLE: MiniAppStyle = {
     navBackground: '#EAF3EE',
     tabSelectedColor: '#2E7D63',
     cardBackground: '#5FB89A',
+    emblemSrc: '',
 };
 
-export const getMiniAppStyle = () =>
-    request<RuoYiResponse<MiniAppStyle>>('/spas/mina/app/style');
+export const getMiniAppStyle = async () => {
+    const res = await request<RuoYiResponse<MiniAppStyle>>('/spas/mina/app/style');
+    if (!res?.data) return res;
+    return {...res, data: {...res.data, emblemSrc: resolveFileSrc(res.data.emblemSrc)}};
+};
 
+/** 提交前把可预览地址还原成资源 key，保证库中不含域名或网关前缀 */
 export const saveMiniAppStyle = (data: MiniAppStyle) =>
-    request<RuoYiResponse<boolean>>('/spas/mini/style', {method: 'PUT', data});
+    request<RuoYiResponse<boolean>>('/spas/mini/style', {
+        method: 'PUT',
+        data: {...data, emblemSrc: toStoredKey(data.emblemSrc)},
+    });

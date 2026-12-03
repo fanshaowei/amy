@@ -26,6 +26,7 @@ import type {ActionType, ProColumns} from '@ant-design/pro-components';
 import {App, Col, Empty, Modal, Row, Skeleton, Space, Typography} from 'antd';
 import dayjs, {Dayjs} from 'dayjs';
 import {useCallback, useEffect, useRef, useState} from 'react';
+import {ImageUpload} from '@/components/ImageUpload';
 import PageHero from '@/components/PageHero';
 import {PermissionButton} from '@/components/PermissionButton';
 import {ProFormRichText} from '@/components/RichTextEditor';
@@ -41,7 +42,6 @@ import type {ProjectRecord} from '@/services/sunpalaceartspace/project';
 import {StatFilterBar} from '../StatFilterBar';
 import type {StatFilterItem} from '../StatFilterBar';
 import styles from '../spas.less';
-import {CoverUpload} from './CoverUpload';
 import ProjectCard from './ProjectCard';
 import ReservationConfigModal from './ReservationConfigModal';
 
@@ -384,7 +384,7 @@ export default function ProjectPage() {
                     <Col span={8}>
                         <ProFormItem name="coverArtUrl" label="封面图"
                                      rules={[{required: true, message: '封面图不能为空'}]}>
-                            <CoverUpload/>
+                            <ImageUpload emptyText="暂无封面" hint="建议尺寸 200*200"/>
                         </ProFormItem>
                     </Col>
                     <Col span={16}>

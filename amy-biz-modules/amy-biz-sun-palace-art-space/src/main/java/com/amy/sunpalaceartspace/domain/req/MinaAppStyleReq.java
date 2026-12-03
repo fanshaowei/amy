@@ -3,6 +3,7 @@ package com.amy.sunpalaceartspace.domain.req;
 import com.amy.sunpalaceartspace.constant.MiniStyleConstant;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 /**
@@ -39,4 +40,11 @@ public class MinaAppStyleReq {
     @NotBlank(message = "卡片底色不能为空")
     @Pattern(regexp = MiniStyleConstant.HEX_COLOR_PATTERN, message = "卡片底色必须为 #RGB / #RRGGBB / #RRGGBBAA 格式")
     private String cardBackground;
+
+    /**
+     * 纹章 / logo 图片地址；留空表示不显示纹章。
+     * 不校验格式：既可能是文件资源 key（如 file/2026/12/03/logo.png），也可能是完整 URL。
+     */
+    @Size(max = 512, message = "纹章图片地址不能超过 512 字符")
+    private String emblemSrc;
 }

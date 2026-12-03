@@ -1,6 +1,7 @@
 import {PageContainer, ProCard} from '@ant-design/pro-components';
-import {App, Button, ColorPicker, Form, Space, Tag, Typography} from 'antd';
+import {App, Button, ColorPicker, Form, Space, Tag, Typography, Upload} from 'antd';
 import {useEffect, useState, type CSSProperties} from 'react';
+import {ImageUpload} from '@/components/ImageUpload';
 import {
     DEFAULT_MINI_APP_STYLE,
     getMiniAppStyle,
@@ -252,11 +253,12 @@ function gradientTextOn(from: string, to: string): string {
 function normalizeStyle(raw: unknown): MiniAppStyle {
     if (!raw || typeof raw !== 'object') return DEFAULT_MINI_APP_STYLE;
     const value = raw as Partial<MiniAppStyle>;
-    const pick = (key: keyof MiniAppStyle) => {
+    const pick = (key: keyof MiniAppStyle): string => {
         const candidate = value[key];
         return typeof candidate === 'string' && HEX_RE.test(candidate)
             ? candidate
-            : DEFAULT_MINI_APP_STYLE[key];
+            // emblemSrc 可选后 keyof 的取值类型带上 undefined，默认值表里其实全都有值
+            : (DEFAULT_MINI_APP_STYLE[key] as string);
     };
     return {
         primary: pick('primary'),
@@ -264,6 +266,8 @@ function normalizeStyle(raw: unknown): MiniAppStyle {
         navBackground: pick('navBackground'),
         tabSelectedColor: pick('tabSelectedColor'),
         cardBackground: pick('cardBackground'),
+        // emblemSrc 是地址不是色值，不能走 hex 校验；空串表示「不显示纹章」
+        emblemSrc: typeof value.emblemSrc === 'string' ? value.emblemSrc.trim() : '',
     };
 }
 
@@ -304,6 +308,9 @@ function PhonePreview({style}: { style: MiniAppStyle }) {
             <div className={styles.navBar}>太阳宫艺术空间</div>
             <div className={styles.screen}>
                 <div className={styles.hero}>
+                    {style.emblemSrc
+                        ? <img className={styles.heroEmblem} src={style.emblemSrc} alt=""/>
+                        : null}
                     <div className={styles.heroTag}>今日可预约</div>
                     <div className={styles.heroTitle}>大理 · 太阳宫</div>
                     <div className={styles.heroDesc}>洱海边的艺术空间</div>
@@ -388,8 +395,13 @@ export default function MiniAppStylePage() {
     }, [form]);
 
     const applyPreset = (style: MiniAppStyle) => {
-        setPreview(style);
-        form.setFieldsValue(style);
+        // 预设只含配色：纹章是独立素材，套用预设时保留当前已上传的图
+        const next: MiniAppStyle = {
+            ...style,
+            emblemSrc: (form.getFieldValue('emblemSrc') as string | undefined) ?? '',
+        };
+        setPreview(next);
+        form.setFieldsValue(next);
     };
 
     const handleSave = async () => {
@@ -400,6 +412,8 @@ export default function MiniAppStylePage() {
             navBackground: colorToString(values.navBackground),
             tabSelectedColor: colorToString(values.tabSelectedColor),
             cardBackground: colorToString(values.cardBackground),
+            // 不传这一项，保存配色就会把已配置的纹章地址清空
+            emblemSrc: (values.emblemSrc ?? '').trim(),
         };
         if (!HEX_RE.test(payload.primary) || !HEX_RE.test(payload.primaryLight)
             || !HEX_RE.test(payload.navBackground) || !HEX_RE.test(payload.tabSelectedColor)
@@ -477,6 +491,16 @@ export default function MiniAppStylePage() {
                                 <ColorPicker showText format="hex"/>
                             </Form.Item>
                         ))}
+                        <Form.Item name="emblemSrc" label="纹章 / Logo">
+                            <ImageUpload
+                                size={88}
+                                fit="contain"
+                                emptyText="未配置"
+                                clearable
+                                maxSizeMB={5}
+                                hint="建议 384×384 PNG 透明底，主体占中间约 304×304；首页 Hero 与所有子页面顶部共用这一张，留空则不显示"
+                            />
+                        </Form.Item>
                         <Form.Item>
                             <Space>
                                 <Button type="primary" loading={saving} onClick={handleSave}>

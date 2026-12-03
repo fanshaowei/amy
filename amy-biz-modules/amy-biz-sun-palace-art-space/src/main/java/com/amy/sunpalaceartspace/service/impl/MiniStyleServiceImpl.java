@@ -53,6 +53,7 @@ public class MiniStyleServiceImpl implements IMiniStyleService {
                     .navBackground(color(root, "navBackground", fallback.getNavBackground()))
                     .tabSelectedColor(color(root, "tabSelectedColor", fallback.getTabSelectedColor()))
                     .cardBackground(color(root, "cardBackground", fallback.getCardBackground()))
+                    .emblemSrc(text(root, "emblemSrc", fallback.getEmblemSrc()))
                     .build();
         } catch (Exception e) {
             log.warn("读取小程序主题配置 {} 失败，使用默认值", CONFIG_KEY, e);
@@ -71,6 +72,7 @@ public class MiniStyleServiceImpl implements IMiniStyleService {
                 .navBackground(req.getNavBackground())
                 .tabSelectedColor(req.getTabSelectedColor())
                 .cardBackground(req.getCardBackground())
+                .emblemSrc(req.getEmblemSrc())
                 .build();
         final String value;
         try {
@@ -94,5 +96,18 @@ public class MiniStyleServiceImpl implements IMiniStyleService {
         }
         String value = node.asText().trim();
         return value.matches(MiniStyleConstant.HEX_COLOR_PATTERN) ? value : fallback;
+    }
+
+    /**
+     * 非色值文本字段（如图片地址）：不校验颜色格式，允许空串表示「清空/不显示」，
+     * 只去掉首尾空白并限制长度，超长视为脏数据回退默认值。
+     */
+    private static String text(JsonNode root, String field, String fallback) {
+        JsonNode node = root.get(field);
+        if (node == null || node.isNull() || !node.isTextual()) {
+            return fallback;
+        }
+        String value = node.asText().trim();
+        return value.length() > 512 ? fallback : value;
     }
 }

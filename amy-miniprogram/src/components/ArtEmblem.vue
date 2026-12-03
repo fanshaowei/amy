@@ -1,21 +1,39 @@
 <script setup lang="ts">
 /**
- * 太阳宫艺术纹章
+ * 太阳宫艺术纹章（首页 Hero + 各子页 PageHero + 登录页共用）
  * ------------------------------------------------------------
- * 用纯 CSS 几何层叠出「日轮 + 孔雀翎羽 + 水光星点」的意象：
- * - 金色日轮与同心光环 → 太阳宫 / 日月同辉
- * - 三支孔雀翎羽 → 孔雀舞的民族艺术语汇
- * - 青蓝渐变与胭脂点 → 洱海水光与扎染
- * 不引入任何图片与名人肖像，避免素材版权与包体积问题，
- * 也保证在不支持 backdrop-filter 的安卓 WebView 上完整可见。
+ * 图片来源只有一处：后台 spas.mini.style 下发 emblemSrc → stores/theme → 这里读 store。
+ * 所以换图只需后台配置一次，全站同时生效，调用点一律不传图。
  *
- * 用法：<ArtEmblem :size="220" />
+ * 两种渲染：
+ * 1. emblemSrc 有值 → <image> 渲染设计稿
+ * 2. 为空 → **整块不渲染**（当前状态：客户不喜欢原 CSS 纹章，先留空）
+ *    需要临时看回原设计时给组件加 css 属性即可（默认关闭）。
+ *
+ * 图片规格建议：384×384 PNG 透明底，主体占中间约 304×304，四周留白给柔光外溢；
+ * 组件按 aspectFit 等比铺满 1em 外框，不裁切。size 仍是外框宽度（rpx）。
  */
-withDefaults(defineProps<{ size?: number }>(), { size: 240 })
+import { computed } from 'vue'
+import { useThemeStore } from '@/stores/theme'
+import { resolveFileSrc } from '@/utils/fileUrl'
+
+withDefaults(defineProps<{ size?: number; css?: boolean }>(), { size: 240, css: false })
+
+const theme = useThemeStore()
+
+const resolvedSrc = computed(() => {
+  const raw = theme.emblemSrc
+  if (!raw) return ''
+  // /static/ 开头的是小程序包内资源，不拼访问 base
+  return raw.startsWith('/static/') ? raw : resolveFileSrc(raw)
+})
 </script>
 
 <template>
-  <view class="em" :style="{ fontSize: size + 'rpx' }">
+  <view v-if="resolvedSrc" class="em" :style="{ fontSize: size + 'rpx' }">
+    <image class="em__img" :src="resolvedSrc" mode="aspectFit" />
+  </view>
+  <view v-else-if="css" class="em" :style="{ fontSize: size + 'rpx' }">
     <!-- 柔光底层 -->
     <view class="em__aura"></view>
     <!-- 旋转的双层日环 -->
@@ -57,6 +75,13 @@ withDefaults(defineProps<{ size?: number }>(), { size: 240 })
   height: 1em;
   flex-shrink: 0;
   animation: em-float 7s ease-in-out infinite;
+}
+/* 图片模式：与 CSS 版共用同一个 1em 外框，便于两者互换不影响布局。
+ * 图片自带留白，用 aspectFit 等比铺满，不裁切。 */
+.em__img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 /* 青紫柔光：让纹章在毛玻璃上有「浮起来」的体积 */

@@ -34,6 +34,12 @@ public class MinaAppStyleResp {
     /** 卡片基准色：小程序深色卡片/弹层由此派生底色与高光，默认与改造前的靛蓝一致 */
     private String cardBackground;
 
+    /**
+     * 纹章 / logo 图片地址（首页 Hero 与各子页 PageHero 共用）。
+     * 空串表示不显示纹章。支持文件资源 key（前端拼访问 base）或完整 URL。
+     */
+    private String emblemSrc;
+
     /** 当前小程序内建默认色（配置缺失/解析失败时兜底），与「薄荷·晨雾」浅色磨砂预设一致 */
     public static MinaAppStyleResp defaults() {
         return MinaAppStyleResp.builder()
@@ -43,6 +49,8 @@ public class MinaAppStyleResp {
                 .tabSelectedColor("#2E7D63")
                 // 主题色源：卡片淡染/光晕/投影都由它保持色相地派生
                 .cardBackground("#5FB89A")
+                // 纹章默认留空：客户不喜欢原 CSS 纹章，等后台配置图片后自动全站出现
+                .emblemSrc("")
                 .build();
     }
 }
