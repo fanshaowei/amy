@@ -41,14 +41,41 @@ function clearKeyword() {
   keyword.value = ''
 }
 
+/**
+ * 首页「预约动态」渲染项。
+ * 原来把三个字段拼成一整句「陈*杰(185****5064) 预约了 12-04 09:00 场次」，
+ * 三条平铺、只靠一个 8rpx 小圆点区分，信息没有层次。这里拆成三段：
+ * 首字头像 / 姓名 + 手机 / 场次时间胶囊，让姓名与时间各自成锚点。
+ */
 const noticeItems = computed(() =>
   nextDayReservations.value.map((item) => {
-    const time = (item.reservationTime || '').slice(11, 16)
-    const day = (item.reservationTime || '').slice(5, 10)
-    const who = maskName(item.name) + '(' + item.phone + ')'
-    return time ? `${who} 预约了${day} ${time} 场次` : `${who} 预约了${day}场次`
+    const rt = item.reservationTime || ''
+    return {
+      /** 头像首字：后端已脱敏（如「陈*杰」），取首字即可 */
+      initial: (item.name || '').slice(0, 1),
+      name: maskName(item.name),
+      phone: item.phone || '',
+      /** 场次时间 HH:mm */
+      time: rt.slice(11, 16),
+      /** 场次日期 MM-DD */
+      date: rt.slice(5, 10),
+    }
   })
 )
+
+/** 动态都来自同一个生效放号日期，日期提到头部只显示一次，不在每行重复 */
+const noticeDate = computed(() => noticeItems.value[0]?.date || '')
+
+/**
+ * 预约动态列表区高度：swiper 的 height 必须严格等于「可见行数 × 行高」，
+ * 否则会裁掉行尾。行高在 CSS 的 .notice__row 里，这里用同一份常量算出高度，
+ * 避免改了行数忘改高度。
+ */
+const NOTICE_ROW_HEIGHT = 72 // rpx，与 .notice__row 的 height 一致
+const NOTICE_VISIBLE_COUNT = 5 // 默认展示 5 条
+const noticeSwiperStyle = {
+  height: `${NOTICE_ROW_HEIGHT * NOTICE_VISIBLE_COUNT}rpx`,
+}
 
 /** 拉取预约动态（日期由后端生效放号库存决定）：公开接口，游客同样展示；失败静默降级 */
 async function loadNotice() {
@@ -296,28 +323,46 @@ onPullDownRefresh(() => {
           <text class="notice__title">预约动态</text>
           <text class="notice__en">UPCOMING RESERVATIONS</text>
         </view>
-        <text class="notice__count">{{ noticeItems.length }} 人已约</text>
+        <view class="notice__meta">
+          <text v-if="noticeDate" class="notice__date">{{ noticeDate }}</text>
+          <text class="notice__count">{{ noticeItems.length }} 人已约</text>
+        </view>
       </view>
       <view class="notice__divider"></view>
       <swiper
-        v-if="noticeItems.length > 3"
+        v-if="noticeItems.length > NOTICE_VISIBLE_COUNT"
         class="notice__swiper"
+        :style="noticeSwiperStyle"
         vertical
         autoplay
         circular
         :interval="2600"
         :duration="480"
-        :display-multiple-items="3"
+        :display-multiple-items="NOTICE_VISIBLE_COUNT"
       >
         <swiper-item v-for="(item, i) in noticeItems" :key="i">
-          <view class="notice__item text-ellipsis">
-            <text class="notice__bullet"></text>{{ item }}
+          <view class="notice__row">
+            <view class="notice__avatar">{{ item.initial }}</view>
+            <view class="notice__who">
+              <text class="notice__name">{{ item.name }}</text>
+              <text class="notice__phone">{{ item.phone }}</text>
+            </view>
+            <view class="notice__slot">
+              <text class="notice__slot-time">{{ item.time }}</text>
+            </view>
           </view>
         </swiper-item>
       </swiper>
       <view v-else class="notice__list">
-        <view v-for="(item, i) in noticeItems" :key="i" class="notice__item text-ellipsis">
-          <text class="notice__bullet"></text>{{ item }}
+        <view v-for="(item, i) in noticeItems" :key="i" class="notice__row">
+          <view class="notice__avatar">{{ item.initial }}</view>
+          <view class="notice__who">
+            <text class="notice__name">{{ item.name }}</text>
+            <text class="notice__phone">{{ item.phone }}</text>
+          </view>
+          <view class="notice__slot">
+            <text class="notice__slot-time">{{ item.time }}</text>
+          </view>
         </view>
       </view>
     </view>
@@ -615,19 +660,103 @@ onPullDownRefresh(() => {
   letter-spacing: 1.6rpx;
   color: $art-text-dim;
 }
+/* 头部右侧：日期（所有动态同一天，只在这里出现一次）+ 人数 */
+.notice__meta {
+  flex-shrink: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8rpx;
+}
+.notice__date {
+  font-size: 20rpx;
+  color: $art-text-dim;
+  font-variant-numeric: tabular-nums;
+}
 .notice__count {
   font-size: 22rpx;
-  color: $art-accent;
+  color: $art-status;
   font-weight: 600;
 }
 .notice__divider {
   height: 1rpx;
   margin: 20rpx 0 12rpx;
-  background: linear-gradient(90deg, $art-gradient-gold, rgba(200, 163, 92, 0.04));
+  /* 注意：不能写成 linear-gradient(90deg, $art-gradient-gold, ...)——
+   * $art-gradient-gold 本身就是一个 linear-gradient()，嵌进另一个 gradient 会输出
+   * 非法的嵌套渐变，整条声明被丢弃、分隔线直接不显示。这里只取它的起始色。 */
+  background: linear-gradient(90deg, #cf9f52 0%, rgba(200, 163, 92, 0.04) 100%);
 }
 .notice__swiper {
-  height: 132rpx;
+  /* 高度由脚本里的 NOTICE_ROW_HEIGHT × NOTICE_VISIBLE_COUNT 内联给出，
+   * 保证与 .notice__row 的 72rpx 行高严格一致，否则 swiper 会裁掉行尾 */
 }
+.notice__list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 动态行：首字头像 / 姓名 + 手机 / 场次时间胶囊
+ * 三段各自成锚点，替代原来「一句话 + 8rpx 小圆点」的平铺写法。
+ * 头像与胶囊用同一主题色相的两档透明度（.14 / .07）分层，不引入第二个色相。 */
+.notice__row {
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+.notice__avatar {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 23rpx;
+  font-weight: 600;
+  line-height: 1;
+  color: $art-status;
+  background: var(--spas-status-soft, rgba(47, 106, 86, 0.14));
+  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.5);
+}
+.notice__who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2rpx;
+}
+.notice__name {
+  font-size: 24rpx;
+  font-weight: 600;
+  line-height: 1.3;
+  color: $art-text-strong;
+}
+.notice__phone {
+  font-size: 20rpx;
+  line-height: 1.3;
+  color: $art-text-dim;
+  font-variant-numeric: tabular-nums;
+}
+.notice__slot {
+  flex-shrink: 0;
+  min-width: 92rpx;
+  padding: 6rpx 12rpx;
+  border-radius: 12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--spas-status-soft-weak, rgba(47, 106, 86, 0.07));
+}
+.notice__slot-time {
+  font-size: 24rpx;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 1rpx;
+  color: $art-status;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 仅空态使用：一条带小圆点的纯文字 */
 .notice__item {
   height: 44rpx;
   line-height: 44rpx;

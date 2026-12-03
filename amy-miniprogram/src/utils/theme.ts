@@ -126,6 +126,9 @@ export function cardCssVars(cardBackground: string): Record<string, string> {
     // 换任何预设都跟着走，避免浅绿卡上冒出一个棕色「待核销」。
     '--spas-status-text': rgba(status, 1),
     '--spas-status-soft': rgba(status, 0.14),
+    // 比 status-soft 再淡一档：同一张卡里出现两个同色块时（如首字头像 + 时间胶囊），
+    // 用 0.14 / 0.07 的明度差分层，避免两团同色并排显得闷。
+    '--spas-status-soft-weak': rgba(status, 0.07),
     '--spas-status-line': rgba(status, 0.42),
   }
 }
