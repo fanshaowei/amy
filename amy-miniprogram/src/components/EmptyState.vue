@@ -66,7 +66,7 @@ withDefaults(
 }
 .empty__text {
   font-size: 26rpx;
-  color: rgba(255, 255, 255, 0.66);
+  color: $art-text-dim;
   letter-spacing: 1rpx;
 }
 .empty__rule {

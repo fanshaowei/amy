@@ -49,6 +49,14 @@ $art-text-dim: rgba(21, 29, 51, 0.56);
 $art-divider: rgba(21, 29, 51, 0.08);
 /* 强调色走主题色源派生的 CSS 变量；fallback 为墨绿，避免配置未拉取时偏色 */
 $art-accent: var(--spas-card-accent, #2e7d63);
+/* 状态色：由主题色相派生（theme.ts -> --spas-status-text）。
+ * 待核销 / 预约中 / 结果页大字都用它，换任何预设都跟卡片同色系，
+ * fallback 是薄荷主题下的实测值（浅底 4.85:1）。 */
+$art-status: var(--spas-status-text, #2f6a56);
+/* 不可逆的负向状态（已取消 / 预约失败）保留低饱和砖红：
+ * 语义必须与主题色区分，但饱和度压到 0.4 上下，深色主题下也不炸眼。 */
+$art-danger: #92414d;
+$art-danger-soft: rgba(146, 65, 77, 0.1);
 $art-accent-jade: #1f9e9a;
 $art-on-gold: #1b2c52;
 

@@ -57,13 +57,17 @@ const showStatusMsg = computed(() => {
 }
 .record-card__status-msg {
   font-size: 24rpx;
-  color: #ff9c9c;
+  /* 深底时代留下的浅粉，浅卡上几乎看不见 → 与结果页同一支低饱和砖红 */
+  color: $art-danger;
   line-height: 1.5;
   margin-top: 12rpx;
 }
 .record-card__time {
   font-size: 26rpx;
-  color: $art-text-strong;
+  /* 原来跟标题同为纯墨 #151d33，13px 的时间行比 15px 的标题还"黑"，
+   * 在浅色卡上和旁边淡色状态胶囊并排显得头重脚轻 —— 降一档到 0.88 墨，
+   * 权重仍高于单号 / 预约人（0.56），层级不倒。 */
+  color: $art-text;
   margin-top: 20rpx;
   font-weight: 500;
 }

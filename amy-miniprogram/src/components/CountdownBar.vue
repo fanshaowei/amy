@@ -55,10 +55,12 @@ watch(
 </template>
 
 <style scoped lang="scss">
+/* 浅色磨砂条：文字用墨色系（原来的白色 alpha 在浅底上完全看不见），
+ * 数字取最深墨色做强调，紧急态换深红——两者都是浅底可读的色值。 */
 .countdown-bar {
   @include art-card(0.9, 14px, 0rpx);
-  border-bottom: 1rpx solid rgba(240, 207, 148, 0.26);
-  color: rgba(255, 255, 255, 0.76);
+  border-bottom: 1rpx solid $glass-divider;
+  color: $art-text;
   padding: 20rpx 32rpx;
   text-align: center;
   font-size: 26rpx;
@@ -69,16 +71,18 @@ watch(
   gap: 12rpx;
 }
 .countdown-bar.urgent {
-  background-image: linear-gradient(120deg, rgba(158, 62, 62, 0.5) 0%, rgba(20, 38, 78, 0) 82%);
+  background-image: linear-gradient(120deg, rgba(146, 65, 77, 0.16) 0%, rgba(255, 255, 255, 0) 82%);
+  color: $art-danger;
 }
 .countdown-bar__time {
   font-size: 34rpx;
   font-weight: 700;
   letter-spacing: 2rpx;
-  color: $art-accent;
+  /* 与「待核销」胶囊同一支主题深色，换预设时整块一起走；紧急态才切负向红 */
+  color: $art-status;
   font-family: 'DIN Alternate', 'Helvetica Neue', sans-serif;
 }
 .countdown-bar.urgent .countdown-bar__time {
-  color: #ffb0a0;
+  color: $art-danger;
 }
 </style>

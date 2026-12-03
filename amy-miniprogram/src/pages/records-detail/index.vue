@@ -244,23 +244,23 @@ onUnload(() => countdown.dispose())
   color: $art-text-dim;
 }
 .text--done {
-  color: #7fe0a8;
+  color: $art-status;
 }
 .text--pending {
-  color: #ffc47a;
+  color: $art-text-strong;
 }
 .text--cancel {
-  color: #ff9c9c;
+  color: $art-danger;
 }
 .text--fail {
-  color: #ff9c9c;
+  color: $art-danger;
 }
 .text--booking {
-  color: $art-accent;
+  color: $art-status;
 }
 .result__status-msg {
   font-size: 24rpx;
-  color: #ff9c9c;
+  color: $art-danger;
   margin-top: 8rpx;
 }
 .result__status-meta {
@@ -365,7 +365,7 @@ onUnload(() => countdown.dispose())
   line-height: 80rpx;
   text-align: center;
   font-size: 28rpx;
-  color: #ff9c9c;
+  color: $art-danger;
   @include art-chip();
   border: 1rpx solid rgba(245, 63, 63, 0.5);
   border-radius: 48rpx;

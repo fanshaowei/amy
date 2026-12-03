@@ -109,7 +109,7 @@ onLoad((query) => {
 .notice-detail__card--empty {
   text-align: center;
   font-size: 26rpx;
-  color: rgba(255, 255, 255, 0.6);
+  color: $art-text-dim;
 }
 .notice-detail__title {
   display: block;

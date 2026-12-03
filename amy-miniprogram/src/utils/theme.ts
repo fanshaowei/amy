@@ -101,6 +101,10 @@ export function cardCssVars(cardBackground: string): Record<string, string> {
   const tintSoft = hslToRgb(h, Math.min(s, 0.4), 0.88)
   // 强调色：主题色压到中明度，保证浅底上可读
   const accent = hslToRgb(h, s, Math.max(0.3, Math.min(l, 0.52)))
+  // 状态色（待核销 / 预约中 / 结果页大字）：沿用主题色相、压到低明度。
+  // accent 的 0.52 上界在浅底上只有 2.3~3.5:1，做胶囊文字不够；这里压到 0.30，
+  // 五套常见主题实测均 ≥4.8:1，且色相与卡片一致，不会像固定琥珀/深绿那样跳色。
+  const status = hslToRgb(h, Math.max(0.34, Math.min(s, 0.6)), 0.3)
   // 投影：主题色压暗，淡 alpha
   const deep = hslToRgb(h, s, Math.max(0.18, l - 0.16))
   const WHITE: [number, number, number] = [255, 255, 255]
@@ -118,6 +122,11 @@ export function cardCssVars(cardBackground: string): Record<string, string> {
     // 主题强调色（描金/编号/图标）与内嵌控件淡底，浅底上必须够深才可读
     '--spas-card-accent': rgba(accent, 1),
     '--spas-accent-soft': rgba(accent, 0.14),
+    // 状态胶囊 / 结果态文字：与主题同色相的深色（不是固定语义色），
+    // 换任何预设都跟着走，避免浅绿卡上冒出一个棕色「待核销」。
+    '--spas-status-text': rgba(status, 1),
+    '--spas-status-soft': rgba(status, 0.14),
+    '--spas-status-line': rgba(status, 0.42),
   }
 }
 

@@ -315,19 +315,19 @@ onShow(() => {
   color: $art-text-dim;
 }
 .text--done {
-  color: #7fe0a8;
+  color: $art-status;
 }
 .text--pending {
-  color: #ffc47a;
+  color: $art-text-strong;
 }
 .text--cancel {
-  color: #ff9c9c;
+  color: $art-danger;
 }
 .text--fail {
-  color: #ff9c9c;
+  color: $art-danger;
 }
 .text--booking {
-  color: $art-accent;
+  color: $art-status;
 }
 .meta {
   font-size: 24rpx;

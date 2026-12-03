@@ -650,8 +650,10 @@ onUnload(() => {
 .auto-tag {
   font-size: 22rpx;
   font-weight: 400;
-  color: #7fe0a8;
-  background: rgba(0, 180, 42, 0.12);
+  /* 跟随主题色相的深色 + 同色淡底（原来固定 #7fe0a8 亮绿在浅底上只有 1.5:1，
+   * 换成固定深绿又和紫/珊瑚等预设撞色，所以走主题派生变量） */
+  color: $art-status;
+  background: var(--spas-status-soft, rgba(47, 106, 86, 0.14));
   border-radius: 8rpx;
   padding: 4rpx 12rpx;
 }
