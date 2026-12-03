@@ -344,7 +344,6 @@ onPullDownRefresh(() => {
           <view class="notice__row">
             <view class="notice__avatar">{{ item.initial }}</view>
             <text class="notice__name">{{ item.name }}</text>
-            <view class="notice__gap"></view>
             <view class="notice__phone-cell">
               <AppIcon name="phone" :size="28" color="rgba(21, 29, 51, 0.42)" />
               <text class="notice__phone">{{ item.phone }}</text>
@@ -360,7 +359,6 @@ onPullDownRefresh(() => {
         <view v-for="(item, i) in noticeItems" :key="i" class="notice__row">
           <view class="notice__avatar">{{ item.initial }}</view>
           <text class="notice__name">{{ item.name }}</text>
-          <view class="notice__gap"></view>
           <view class="notice__phone-cell">
             <AppIcon name="phone" :size="28" color="rgba(21, 29, 51, 0.42)" />
             <text class="notice__phone">{{ item.phone }}</text>
@@ -724,9 +722,11 @@ onPullDownRefresh(() => {
   box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.5);
 }
 .notice__name {
-  /* 左对齐、按内容取宽：不截断 2~4 字姓名，也不给框内留余量 */
-  flex: 0 0 auto;
-  max-width: 260rpx;
+  /* 定宽 + 框内左对齐：号码列要对齐，前面这一列就不能按内容取宽。
+   * 之前用 flex:0 0 auto，2 字（张*）到 4 字（欧阳*华）宽度差半个字，
+   * 后面整列号码就跟着逐行漂。104rpx = 4 字姓名(96rpx) + 8rpx 缓冲，
+   * 再长（5 字未脱敏）才会走省略号。 */
+  flex: 0 0 104rpx;
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 24rpx;
@@ -736,7 +736,8 @@ onPullDownRefresh(() => {
   white-space: nowrap;
 }
 .notice__gap {
-  /* 两个空位宽度严格相等，空白由它们均分，不再依赖某一列定宽 */
+  /* 只剩一个空位：把时间胶囊推到行尾。空白总量没变，
+   * 只是从「姓名后 + 电话后」两处收拢到「电话后」一处，号码列因此齐平。 */
   flex: 1;
   min-width: 8rpx;
 }
