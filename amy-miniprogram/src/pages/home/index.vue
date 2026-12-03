@@ -343,10 +343,13 @@ onPullDownRefresh(() => {
         <swiper-item v-for="(item, i) in noticeItems" :key="i">
           <view class="notice__row">
             <view class="notice__avatar">{{ item.initial }}</view>
-            <view class="notice__who">
-              <text class="notice__name">{{ item.name }}</text>
+            <text class="notice__name">{{ item.name }}</text>
+            <view class="notice__gap"></view>
+            <view class="notice__phone-cell">
+              <AppIcon name="phone" :size="28" color="rgba(21, 29, 51, 0.42)" />
               <text class="notice__phone">{{ item.phone }}</text>
             </view>
+            <view class="notice__gap"></view>
             <view class="notice__slot">
               <text class="notice__slot-time">{{ item.time }}</text>
             </view>
@@ -356,10 +359,13 @@ onPullDownRefresh(() => {
       <view v-else class="notice__list">
         <view v-for="(item, i) in noticeItems" :key="i" class="notice__row">
           <view class="notice__avatar">{{ item.initial }}</view>
-          <view class="notice__who">
-            <text class="notice__name">{{ item.name }}</text>
+          <text class="notice__name">{{ item.name }}</text>
+          <view class="notice__gap"></view>
+          <view class="notice__phone-cell">
+            <AppIcon name="phone" :size="28" color="rgba(21, 29, 51, 0.42)" />
             <text class="notice__phone">{{ item.phone }}</text>
           </view>
+          <view class="notice__gap"></view>
           <view class="notice__slot">
             <text class="notice__slot-time">{{ item.time }}</text>
           </view>
@@ -718,24 +724,39 @@ onPullDownRefresh(() => {
   background: var(--spas-status-soft, rgba(47, 106, 86, 0.14));
   box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.5);
 }
-.notice__who {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2rpx;
-}
 .notice__name {
+  /* 左对齐、按内容取宽：不截断 2~4 字姓名，也不给框内留余量 */
+  flex: 0 0 auto;
+  max-width: 260rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 24rpx;
   font-weight: 600;
   line-height: 1.3;
   color: $art-text-strong;
+  white-space: nowrap;
+}
+.notice__gap {
+  /* 两个空位宽度严格相等，空白由它们均分，不再依赖某一列定宽 */
+  flex: 1;
+  min-width: 8rpx;
+}
+.notice__phone-cell {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  /* 图标与号码之间留 10rpx：图标本身是细线，贴太近会和第一个数字粘成一团 */
+  gap: 10rpx;
 }
 .notice__phone {
-  font-size: 20rpx;
+  font-size: 21rpx;
   line-height: 1.3;
-  color: $art-text-dim;
+  /* 不再用 $art-text-dim(.56)：它和主题卡底只有约 3.8:1，21rpx 的小字偏虚。
+   * 电话已从「第二行附属信息」变成独立一列，提到 .68（约 5.1:1），
+   * 仍明显浅于姓名，层级不丢。 */
+  color: rgba(21, 29, 51, 0.68);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .notice__slot {
   flex-shrink: 0;

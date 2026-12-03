@@ -669,4 +669,33 @@ withDefaults(
     opacity: 0.65;
   }
 }
+
+/* ---------- 手机（联系电话） ----------
+ * 不做「听筒」造型：听筒要在 1em 画布里画圆弧+缺口，缩到 14px 会糊成一团；
+ * 手机外框在同样尺寸下轮廓最清楚，也不容易和「邮件/位置」混淆。
+ * 尺寸经验：这个图标在 14px（28rpx）以下就只剩一个空框——
+ * 听筒槽 0.3em 在 12px 时不足 4px、描边不足 1px，会被抗锯齿吃掉。
+ * 因此下面几档都是按 14px 反推的：描边 .095em、槽 .3em × .095em。
+ * 底部 home 键在 14px 下只有 1px 圆点、纯噪声，直接不做。 */
+.ai--phone {
+  .ai__p1 {
+    display: block;
+    left: 0.24em;
+    right: 0.24em;
+    top: 0.05em;
+    bottom: 0.05em;
+    border: 0.095em solid currentColor;
+    border-radius: 0.13em;
+  }
+  .ai__p2 {
+    display: block;
+    left: 50%;
+    margin-left: -0.15em;
+    top: 0.18em;
+    width: 0.3em;
+    height: 0.095em;
+    border-radius: 0.05em;
+    background: currentColor;
+  }
+}
 </style>
