@@ -2,7 +2,7 @@ import {DownloadOutlined, InfoCircleOutlined, QrcodeOutlined} from '@ant-design/
 import {App, Button, Col, Divider, Modal, QRCode, Row, Space, Spin, Typography, theme} from 'antd';
 import {useEffect, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
-import {getOrderSourceName, getOrderStatusName, getOrderVerifyCode, refreshOrderVerifyCode} from '@/services/sunpalaceartspace/order';
+import {getOrderSourceName, getOrderStatusName, isWaitVerifyOrder, refreshOrderVerifyCode} from '@/services/sunpalaceartspace/order';
 import type {ReservationOrderRecord} from '@/services/sunpalaceartspace/order';
 import styles from '../spas.less';
 
@@ -16,14 +16,13 @@ import styles from '../spas.less';
  * 若后续改成「扫链接核销」，只需修改 buildQrcodeValue 一处。
  *
  * 核销码生命周期（仅在本弹窗打开期间生效）：
- * 打开 / 切换订单 -> refreshOrderVerifyCode 取一枚新码 -> 按 verifyCodeEffectiveDuration 倒计时
- * -> 归零再次取新码；关闭弹窗（或组件卸载）立即清理定时器与在途请求，不再倒计时、不再请求。
+ * 打开 / 切换订单 -> refreshOrderVerifyCode 换发一枚新码（返回体同时带上这枚码的有效分钟数）
+ * -> 按该时长倒计时 -> 归零再次换码；关闭弹窗（或组件卸载）立即清理定时器与在途请求。
+ * 列表不返回核销码、也不返回时长，翻页刷新不会影响这里正在展示的码。
  */
 const buildQrcodeValue = (orderNum: string, verifyCode: string): string =>
     JSON.stringify({orderNum, verifyCode});
 
-/** 手动添加订单（OrderSource.MANUAL）：核销码固定为预约单号，长期有效，不参与倒计时 */
-const MANUAL_ORDER_SOURCE = 2;
 /** 后端未返回 / 返回非法时长时的兜底分钟数（与原「1 分钟有效」文案一致） */
 const DEFAULT_DURATION_MINUTES = 1;
 /** 倒计时轮询间隔：按绝对 deadline 算剩余时间，切后台被节流后回到前台也能立刻校正 */
@@ -31,7 +30,7 @@ const TICK_MS = 250;
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
-/** 剩余秒数 -> mm:ss；超过 1 小时显示 hh:mm:ss（手动订单 720 分钟场景） */
+/** 剩余秒数 -> mm:ss；超过 1 小时显示 hh:mm:ss（配置了较长有效期时） */
 export const formatCountdown = (seconds: number): string => {
     const total = Math.max(0, Math.floor(seconds));
     const h = Math.floor(total / 3600);
@@ -70,15 +69,14 @@ export function OrderQrcodeModal({open, order, onClose}: Props) {
     const [activeCode, setActiveCode] = useState('');
     /** 剩余有效秒数（0 = 未启动倒计时） */
     const [remaining, setRemaining] = useState(0);
+    /** 本次这枚码的有效分钟数：由换码接口返回，取码前用兜底值（仅影响提示文案） */
+    const [durationMinutes, setDurationMinutes] = useState(DEFAULT_DURATION_MINUTES);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState('');
 
     const num = order?.reservationNum || '';
-    const listCode = getOrderVerifyCode(order);
-    /** 与列表二维码入口判断保持一致：后端仅在「待核销」订单返回 verifyCode */
-    const canOpen = open && !!num && !!listCode;
-    const isManual = order?.orderSource === MANUAL_ORDER_SOURCE;
-    const durationMinutes = resolveDurationMinutes(order?.verifyCodeEffectiveDuration);
+    /** 与列表二维码入口判断一致：只有「待核销」订单才有可换发的核销码 */
+    const canOpen = open && !!num && isWaitVerifyOrder(order);
     const qrValue = num && activeCode ? buildQrcodeValue(num, activeCode) : '';
 
     useEffect(() => {
@@ -86,6 +84,7 @@ export function OrderQrcodeModal({open, order, onClose}: Props) {
         if (!canOpen) {
             setActiveCode('');
             setRemaining(0);
+            setDurationMinutes(DEFAULT_DURATION_MINUTES);
             setRefreshing(false);
             setError('');
             return;
@@ -102,11 +101,11 @@ export function OrderQrcodeModal({open, order, onClose}: Props) {
             }
         }
 
-        /** 基于绝对 deadline 倒计时；归零时停表 -> 重新取码 -> 开启下一轮 */
-        function startCountdown() {
+        /** 基于绝对 deadline 倒计时；归零时停表 -> 重新换码 -> 开启下一轮 */
+        function startCountdown(minutes: number) {
             clearTimer();
-            const deadline = Date.now() + durationMinutes * 60 * 1000;
-            setRemaining(durationMinutes * 60);
+            const deadline = Date.now() + minutes * 60 * 1000;
+            setRemaining(minutes * 60);
             timer = setInterval(() => {
                 if (disposed) return;
                 const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
@@ -122,14 +121,17 @@ export function OrderQrcodeModal({open, order, onClose}: Props) {
             if (disposed || inFlight) return;
             inFlight = true;
             setRefreshing(true);
-            // 取码期间先把旧二维码撤下，避免用户扫到已过期 / 即将被覆盖的码
+            // 换码期间先把旧二维码撤下，避免用户扫到已过期 / 即将被覆盖的码
             setActiveCode('');
             try {
-                const code = await refreshOrderVerifyCode(num);
+                const issued = await refreshOrderVerifyCode(num);
                 if (disposed) return;
-                setActiveCode(code);
+                // 时长跟着码走：用后端本次下发的分钟数开表
+                const minutes = resolveDurationMinutes(issued.verifyCodeEffectiveDuration ?? undefined);
+                setDurationMinutes(minutes);
+                setActiveCode(issued.verifyCode);
                 setError('');
-                startCountdown();
+                startCountdown(minutes);
             } catch {
                 // 非 200 已由全局响应拦截器提示，这里只收敛 UI 状态，不重复弹窗
                 if (disposed) return;
@@ -143,22 +145,16 @@ export function OrderQrcodeModal({open, order, onClose}: Props) {
             }
         }
 
-        if (isManual) {
-            // 手动添加订单：核销码就是预约单号且长期有效，不请求接口、不启动倒计时
-            setActiveCode(num);
-            setRemaining(0);
-            setRefreshing(false);
-            setError('');
-        } else {
-            void fetchCode();
-        }
+        // 小程序预约订单与手动添加订单统一：打开即换发新码并开始倒计时
+        void fetchCode();
 
-        // 只在弹窗打开期间运行：关闭 / 切换订单 / 组件卸载都会清掉定时器与在途请求
+        // 只在弹窗打开期间运行：关闭 / 切换订单 / 组件卸载都会清掉定时器与在途请求。
+        // 时长不进依赖数组——它由换码结果驱动，进依赖会让每轮换码都把 effect 重跑一遍
         return () => {
             disposed = true;
             clearTimer();
         };
-    }, [canOpen, num, isManual, durationMinutes]);
+    }, [canOpen, num]);
 
     /** antd QRCode 默认 type='canvas'，可直接取 canvas 导出 PNG */
     const handleDownload = () => {
@@ -216,25 +212,21 @@ export function OrderQrcodeModal({open, order, onClose}: Props) {
                     {/* 沿用原「小程序扫码核销」文案所在位置，左右分栏结构保持不变 */}
                     {error
                         ? <div style={{fontSize: 12, textAlign: 'center', color: token.colorError}}>{error}</div>
-                        : isManual
-                            ? <Typography.Text type="secondary" style={{fontSize: 12}}>
-                                核销码即预约单号，长期有效
-                            </Typography.Text>
-                            : <div style={{textAlign: 'center'}}>
-                                <div style={{fontSize: 11, color: token.colorTextSecondary}}>
-                                    {refreshing ? '正在获取新核销码…' : '核销码剩余有效期'}
-                                </div>
-                                <div style={{
-                                    fontSize: 22, fontWeight: 700, lineHeight: 1.35,
-                                    fontVariantNumeric: 'tabular-nums',
-                                    color: !refreshing && remaining <= 10 ? token.colorError : token.colorPrimary
-                                }}>
-                                    {refreshing ? '--:--' : formatCountdown(remaining)}
-                                </div>
-                                <div style={{fontSize: 11, color: token.colorTextSecondary}}>
-                                    到期自动获取新核销码
-                                </div>
-                            </div>}
+                        : <div style={{textAlign: 'center'}}>
+                            <div style={{fontSize: 11, color: token.colorTextSecondary}}>
+                                {refreshing ? '正在获取新核销码…' : '核销码剩余有效期'}
+                            </div>
+                            <div style={{
+                                fontSize: 22, fontWeight: 700, lineHeight: 1.35,
+                                fontVariantNumeric: 'tabular-nums',
+                                color: !refreshing && remaining <= 10 ? token.colorError : token.colorPrimary
+                            }}>
+                                {refreshing ? '--:--' : formatCountdown(remaining)}
+                            </div>
+                            <div style={{fontSize: 11, color: token.colorTextSecondary}}>
+                                到期自动获取新核销码
+                            </div>
+                          </div>}
                 </div>
             </Col>
             <Col flex="auto" style={{minWidth: 0}}>
@@ -262,9 +254,7 @@ export function OrderQrcodeModal({open, order, onClose}: Props) {
             background: token.colorFillQuaternary, color: token.colorTextSecondary
         }}>
             <InfoCircleOutlined style={{marginTop: 2, color: token.colorPrimary}}/>
-            <span>二维码含预约单号与核销码，{isManual
-                ? '手动添加订单的核销码即预约单号，长期有效'
-                : `核销码 ${durationMinutes} 分钟有效，倒计时结束会自动获取新核销码`}；下载的图片为白底 PNG，可直接打印。</span>
+            <span>二维码含预约单号与核销码，核销码 {durationMinutes} 分钟有效，倒计时结束会自动换发新码；下载的图片为白底 PNG，可直接打印。</span>
         </div>
     </Modal>;
 }

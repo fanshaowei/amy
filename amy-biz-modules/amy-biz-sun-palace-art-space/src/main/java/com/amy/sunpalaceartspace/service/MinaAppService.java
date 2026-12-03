@@ -10,6 +10,7 @@ import com.amy.sunpalaceartspace.domain.criteria.ReservationOrderStockScope;
 import com.amy.sunpalaceartspace.domain.dto.AliIdCheckDto;
 import com.amy.sunpalaceartspace.domain.entity.*;
 import com.amy.sunpalaceartspace.domain.req.UserIdentityReq;
+import com.amy.sunpalaceartspace.domain.resp.OrderVerifyCodeResp;
 import com.amy.sunpalaceartspace.domain.resp.mina.*;
 import com.amy.sunpalaceartspace.domain.vo.ReservationOrderVO;
 import com.amy.sunpalaceartspace.domain.vo.UserIdentityVO;
@@ -299,13 +300,11 @@ public class MinaAppService {
         if (!Objects.equals(ReservationOrderStatus.WAIT_VERIFY.getStatus(), order.getReservationStatus())) {
             throw new ServiceException("该订单当前不是待核销状态");
         }
-        Long duration = spasConfig.getVerifyCodeEffectiveDuration();
-        long minutes = (duration == null || duration <= 0) ? 1L : duration;
-        // 复用后台刷新方法：强制生成新 UUID 覆盖 Redis，并按同一份配置重置有效期
-        String verifyCode = reservationOrderService.refreshReservationVerifyCode(orderNum);
+        // 复用后台刷新方法：强制换发新码并覆盖 Redis，码与本次 TTL 一并返回
+        OrderVerifyCodeResp issued = reservationOrderService.refreshReservationVerifyCode(orderNum);
         return MinaVerifyCodeResp.builder()
-                .verifyCode(verifyCode)
-                .verifyCodeEffectiveDuration(minutes)
+                .verifyCode(issued.getVerifyCode())
+                .verifyCodeEffectiveDuration(issued.getVerifyCodeEffectiveDuration())
                 .build();
     }
 

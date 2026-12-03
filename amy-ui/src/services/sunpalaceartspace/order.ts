@@ -37,25 +37,20 @@ export interface ReservationOrderRecord {
     /** 取消时间 */
     cancelTime?: string;
     createTime?: string;
-    /**
-     * 核销码：后端 selectReservationOrderList 仅在「待核销」状态查询时生成并返回，
-     * 已核销 / 已过期 / 已取消等订单为 null。前端据此决定是否展示订单二维码。
-     * 小程序订单为 Redis 中的一次性码（1 分钟有效），手动添加订单则为订单号本身。
-     */
-    verifyCode?: string | null;
-    /**
-     * 核销码有效持续时长（分钟），来自后端 spas.verifyCodeEffectiveDuration。
-     * 列表仅对「待核销」订单返回：小程序订单为配置值，手动添加订单固定 720。
-     * 二维码弹窗据此倒计时，倒计时归零时重新取码。
-     */
-    verifyCodeEffectiveDuration?: number;
     /** 随行人信息，每个元素为 UserIdentity JSON 字符串 */
     compUsers?: string[];
 }
 
-/** 取核销码：null / 非字符串 / 纯空白统一归一为空串，供列表与弹窗共用同一判空口径 */
-export const getOrderVerifyCode = (order?: Pick<ReservationOrderRecord, 'verifyCode'> | null): string =>
-    typeof order?.verifyCode === 'string' ? order.verifyCode.trim() : '';
+/** 待核销状态码（与后端 ReservationOrderStatus.WAIT_VERIFY 一致） */
+export const WAIT_VERIFY_STATUS = 0;
+
+/**
+ * 是否「待核销」订单——列表据此决定是否展示订单二维码入口。
+ * 核销码不随列表下发（列表是只读查询，在查询里换码会顶掉小程序端正在展示的二维码），
+ * 打开二维码弹窗时才调 verify-code 接口换取新码 + 有效时长。
+ */
+export const isWaitVerifyOrder = (order?: Pick<ReservationOrderRecord, 'reservationStatus'> | null): boolean =>
+    order?.reservationStatus === WAIT_VERIFY_STATUS;
 
 /** 订单来源码 -> 中文名（与后端 OrderSource 枚举保持一致） */
 export const ORDER_SOURCE_TEXT: Record<number, string> = {
@@ -144,26 +139,40 @@ export const getReservationUserCount = () =>
 export const getOrder = (reservationOrderId: number) =>
     request<RuoYiResponse<ReservationOrderRecord>>(`/spas/reservation/order/${reservationOrderId}`);
 
+/** 换发核销码的结果：码与「本次这枚码」的有效时长同一次下发 */
+export interface VerifyCodeIssue {
+    verifyCode: string;
+    /** 有效时长（分钟），与后端写入 Redis 的 TTL 同源 */
+    verifyCodeEffectiveDuration?: number | null;
+}
+
 /**
- * 管理后台获取（并刷新）核销码：GET /spas/reservation/order/verify-code/{reservationNum}
+ * 管理后台换发核销码：GET /spas/reservation/order/verify-code/{reservationNum}
  *
- * 对应 ReservationOrderController#getOrderVerifyCode。后端每次调用都会生成一枚新码
- * 并重置 Redis 有效期（手动添加订单返回预约单号本身），因此「打开二维码弹窗」
- * 与「倒计时归零」都调它即可；倒计时时长取列表返回的 verifyCodeEffectiveDuration。
- * 注意：列表装配用的 getReservationVerifyCode 会复用未过期旧码，不能拿来做刷新。
+ * 对应 ReservationOrderController#getOrderVerifyCode。每次调用都会换发一枚新码并重置 Redis 有效期，
+ * 返回体同时带上本次有效分钟数，因此「打开二维码弹窗」与「倒计时归零」都调它即可，
+ * 倒计时无需依赖列表数据（列表不返回任何核销码字段）。
+ * 小程序预约订单与手动添加订单走同一逻辑：打开入口即换发新码、都参与倒计时。
  */
-export const refreshOrderVerifyCode = async (reservationNum: string): Promise<string> => {
+export const refreshOrderVerifyCode = async (reservationNum: string): Promise<VerifyCodeIssue> => {
     // 带时间戳参数：GET 有写副作用（每次换发新码），避免任何一层缓存返回上一枚码
-    const res = await request<RuoYiResponse<string>>(
+    const res = await request<RuoYiResponse<VerifyCodeIssue>>(
         `/spas/reservation/order/verify-code/${encodeURIComponent(reservationNum)}`,
         {params: {_: Date.now()}}
     );
-    // request 响应拦截器已对 code !== 200 统一提示并 reject，这里只需取出字符串
-    const code = typeof res?.data === 'string' ? res.data.trim() : '';
+    // request 响应拦截器已对 code !== 200 统一提示并 reject，这里只需取出码与时长。
+    // 兼容旧版后端只回裸字符串（后端未重启时），此时没有时长，弹窗走兜底值
+    const data = res?.data as VerifyCodeIssue | string | null | undefined;
+    const code = typeof data === 'string'
+        ? data.trim()
+        : (typeof data?.verifyCode === 'string' ? data.verifyCode.trim() : '');
     if (!code) {
         throw new Error('未获取到核销码');
     }
-    return code;
+    return {
+        verifyCode: code,
+        verifyCodeEffectiveDuration: typeof data === 'object' && data ? data.verifyCodeEffectiveDuration : undefined
+    };
 };
 export const deleteOrders = (orderIds: React.Key[]) =>
     request(`/spas/reservation/order/${orderIds.join(',')}`, {method: 'DELETE'});

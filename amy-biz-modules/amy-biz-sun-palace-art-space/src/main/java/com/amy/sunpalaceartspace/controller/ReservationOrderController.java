@@ -13,6 +13,7 @@ import com.amy.sunpalaceartspace.domain.entity.ReservationOrder;
 import com.amy.sunpalaceartspace.domain.req.ReservationOrderManualReq;
 import com.amy.sunpalaceartspace.domain.req.ReservationOrderReq;
 import com.amy.sunpalaceartspace.domain.req.ReservationOrderUpdateStatusReq;
+import com.amy.sunpalaceartspace.domain.resp.OrderVerifyCodeResp;
 import com.amy.sunpalaceartspace.domain.vo.ReservationOrderVO;
 import com.amy.sunpalaceartspace.service.IProjectsService;
 import com.amy.sunpalaceartspace.service.IReservationOrderService;
@@ -135,13 +136,13 @@ public class ReservationOrderController extends BaseController {
 
     /**
      * 管理后台获取核销码（二维码弹窗每次打开 / 倒计时归零时调用）。
-     * <p>返回一枚「新」核销码并重置 Redis 有效期，前端据此按
-     * verifyCodeEffectiveDuration 倒计时，倒计时与后端 TTL 严格对齐。
-     * 列表接口仍走 getReservationVerifyCode 复用旧码，两者语义不同，不可混用。</p>
-     * <p>手动添加订单返回预约单号本身（该来源核销端不校验 Redis 码）。</p>
+     * <p>返回一枚「新」核销码，并同时返回这枚码的有效时长（分钟）——时长随码下发，
+     * 前端倒计时与后端 Redis TTL 严格对齐；列表接口不返回任何核销码字段。</p>
+     * <p>小程序预约订单与手动添加订单走同一逻辑：打开二维码入口即换发新码。
+     * 手动订单核销端不校验 Redis 码，写缓存只影响后台展示与倒计时。</p>
      */
     @GetMapping("/verify-code/{reservationNum}")
-    public R<String> getOrderVerifyCode(@PathVariable("reservationNum") String reservationNum) {
+    public R<OrderVerifyCodeResp> getOrderVerifyCode(@PathVariable("reservationNum") String reservationNum) {
         return R.ok(reservationOrderService.refreshReservationVerifyCode(reservationNum));
     }
 }

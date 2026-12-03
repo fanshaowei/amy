@@ -6,6 +6,7 @@ import com.amy.sunpalaceartspace.domain.entity.ReservationOrder;
 import com.amy.sunpalaceartspace.domain.entity.ReservationUser;
 import com.amy.sunpalaceartspace.domain.req.ReservationOrderManualReq;
 import com.amy.sunpalaceartspace.domain.req.ReservationOrderReq;
+import com.amy.sunpalaceartspace.domain.resp.OrderVerifyCodeResp;
 import com.amy.sunpalaceartspace.domain.vo.ReservationOrderStatisticByProjectVO;
 import com.amy.sunpalaceartspace.domain.vo.ReservationOrderStatisticByTimeVO;
 import com.amy.sunpalaceartspace.domain.vo.ReservationOrderStatisticVO;
@@ -183,18 +184,21 @@ public interface IReservationOrderService extends IService<ReservationOrder> {
     void batchUpdateUnVerifyOrderToExpire();
 
     /**
-     * 列表装配用：取当前有效的核销码，Redis 中已有未过期码则直接复用，没有才生成。
-     * 由 selectReservationOrderList 调用，保证同一订单在短时间内多次查列表拿到的码一致。
+     * 生成一枚新核销码并写入 Redis（覆盖旧值、重置有效期），不做复用。
+     *
+     * <p>只在 {@link #refreshReservationVerifyCode(String)} 内部使用。⚠️ 不要在列表 / 详情等
+     * 只读查询里调用：查询会换发新码，把小程序端用户正在展示的二维码顶掉。</p>
      */
     String generateReservationVerifyCode(String reservationNum);
 
     /**
-     * 管理后台「获取核销码」用：强制生成一枚新核销码并重置 Redis 有效期，
-     * 供二维码弹窗每次打开 / 倒计时归零时调用，使前端倒计时与后端 TTL 严格对齐。
-     * <p>小程序订单返回新的 UUID；手动添加订单的核销码固定为预约单号本身，
-     * 核销端也不校验 Redis，故直接返回单号、不写缓存。</p>
-     * <p>注意与 {@link #generateReservationVerifyCode(String)} 区分：后者会复用旧码，
-     * 不能用来做「刷新」，否则倒计时归零时可能拿回同一个码。</p>
+     * 管理后台「获取核销码」用：强制换发一枚新核销码并重置 Redis 有效期，
+     * 供二维码弹窗每次打开 / 倒计时归零时调用。
+     * <p>核销码与「本次这枚码」的有效时长同一次返回，前端倒计时直接对齐后端 TTL，
+     * 列表接口不返回任何核销码字段。</p>
+     * <p>小程序预约订单与后台手动添加订单统一处理：都换发一次性码、都参与倒计时
+     * （手动订单核销端不校验 Redis 码，仅影响展示，核销行为不变）。</p>
+     * <p>注意与 {@link #generateReservationVerifyCode(String)} 区分：调用方应使用本方法。</p>
      */
-    String refreshReservationVerifyCode(String reservationNum);
+    OrderVerifyCodeResp refreshReservationVerifyCode(String reservationNum);
 }

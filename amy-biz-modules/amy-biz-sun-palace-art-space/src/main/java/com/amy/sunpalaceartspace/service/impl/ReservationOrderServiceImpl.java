@@ -13,6 +13,7 @@ import com.amy.sunpalaceartspace.domain.entity.ReservationUser;
 import com.amy.sunpalaceartspace.domain.req.FollowerReq;
 import com.amy.sunpalaceartspace.domain.req.ReservationOrderManualReq;
 import com.amy.sunpalaceartspace.domain.req.ReservationOrderReq;
+import com.amy.sunpalaceartspace.domain.resp.OrderVerifyCodeResp;
 import com.amy.sunpalaceartspace.domain.vo.*;
 import com.amy.sunpalaceartspace.enums.IdType;
 import com.amy.sunpalaceartspace.enums.OrderSource;
@@ -78,16 +79,6 @@ public class ReservationOrderServiceImpl extends ServiceImpl<ReservationOrderMap
             vo.fillReservationStatusName();
             vo.fillOrderSourceName();
             vo.fillCompUsersText();
-            /*if(ReservationOrderStatus.WAIT_VERIFY.getStatus().equals(vo.getReservationStatus())) {
-                if(OrderSource.MINA.getCode().equals(vo.getOrderSource())) {
-                    Object verifyCode = generateReservationVerifyCode(vo.getReservationNum());
-                    vo.setVerifyCode(verifyCode.toString());
-                    vo.setVerifyCodeEffectiveDuration(spasConfig.getVerifyCodeEffectiveDuration());
-                }else {
-                    vo.setVerifyCode(vo.getReservationNum());
-                    vo.setVerifyCodeEffectiveDuration(720L);
-                }
-            }*/
         });
         return result;
     }
@@ -388,22 +379,30 @@ public class ReservationOrderServiceImpl extends ServiceImpl<ReservationOrderMap
     public String generateReservationVerifyCode(String reservationNum) {
         String key = String.format(RESERVATION_ORDER_VERIFY_CODE, reservationNum);
         String verifyCode = UUID.randomUUID().toString();
-        redisService.setCacheObject(key, verifyCode, spasConfig.getVerifyCodeEffectiveDuration(), TimeUnit.MINUTES);
+        // TTL 与回给前端的时长取自同一处解析结果，倒计时才能与 Redis 严格对齐
+        redisService.setCacheObject(key, verifyCode, resolveVerifyCodeEffectiveDuration(), TimeUnit.MINUTES);
         return verifyCode;
     }
 
     @Override
-    public String refreshReservationVerifyCode(String reservationNum) {
+    public OrderVerifyCodeResp refreshReservationVerifyCode(String reservationNum) {
         ReservationOrder order = selectReservationOrderByNum(reservationNum);
         if (order == null) {
             throw new ServiceException("未找到该预约单");
         }
-        // 手动添加订单：核销码固定为预约单号本身，核销端（MinaAppService#verifyReservationOrder）
-        // 仅对小程序订单校验 Redis 码，因此这里不写缓存，避免生成与列表 / 二维码不一致的 UUID。
-        if (!OrderSource.MINA.getCode().equals(order.getOrderSource())) {
-            return reservationNum;
-        }
-        // 与列表返回的 verifyCodeEffectiveDuration 使用同一份配置，前端倒计时才能与 TTL 对齐。
-        return generateReservationVerifyCode(reservationNum);
+        // 小程序预约订单与后台手动添加订单统一处理：都换发一次性码并带上本次有效期。
+        // 手动订单的核销端不校验 Redis 码（见 MinaAppService#verifyReservationOrder），
+        // 因此这里写缓存只影响后台展示与倒计时，不改变核销行为。
+        Long duration = resolveVerifyCodeEffectiveDuration();
+        return OrderVerifyCodeResp.builder()
+                .verifyCode(generateReservationVerifyCode(reservationNum))
+                .verifyCodeEffectiveDuration(duration)
+                .build();
+    }
+
+    /** 核销码有效时长（分钟）：未配置 / 配错时兜底 1 分钟，避免写 Redis 时 TTL 为 null */
+    private long resolveVerifyCodeEffectiveDuration() {
+        Long duration = spasConfig.getVerifyCodeEffectiveDuration();
+        return (duration == null || duration <= 0) ? 1L : duration;
     }
 }
