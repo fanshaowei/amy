@@ -119,12 +119,16 @@ onPullDownRefresh(() => {
 }
 .notice-item__tag {
   flex-shrink: 0;
-  padding: 4rpx 14rpx;
+  padding: 5rpx 16rpx;
   border-radius: 18rpx;
-  font-size: 20rpx;
+  font-size: 22rpx;
   font-weight: 600;
-  color: #f0cf94;
-  background: rgba(240, 207, 148, 0.14);
+  /* 金色是「描金」装饰语言（编号/图标/分隔线）用的，不该拿来做信息标签：
+   * 后台换主题时它会原地不动，跟整页撞色。这里改用主题派生的状态色对，
+   * 与 StatusBadge 同一套语义（--spas-status-text 实测各预设均 ≥4.8:1）。 */
+  color: var(--spas-status-text, #2f6a56);
+  background: var(--spas-status-soft, rgba(47, 106, 86, 0.14));
+  box-shadow: inset 0 0 0 1rpx var(--spas-status-line, rgba(47, 106, 86, 0.42));
 }
 .notice-item__title {
   flex: 1;

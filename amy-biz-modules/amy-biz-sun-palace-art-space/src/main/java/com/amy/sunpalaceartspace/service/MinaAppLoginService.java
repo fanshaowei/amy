@@ -86,11 +86,19 @@ public class MinaAppLoginService {
         try {
             wxMaJscode2SessionResult = wxMaService.jsCode2SessionInfo(req.getJsCode());
         } catch (WxErrorException e) {
+            // 微信侧错误码必须落日志：前端只看到统一文案「微信登录失败，请稍后重试」，
+            // 若这里吞掉 errcode，线上只能靠猜（40029 code 无效 / 40163 code 已被使用 /
+            // 40125 secret 错误 / 40013 appid 不匹配 / 40164 IP 不在白名单）。
+            log.error("微信 code2session 失败, errcode={}, errmsg={}, jsCode={}",
+                    e.getError() == null ? null : e.getError().getErrorCode(),
+                    e.getError() == null ? null : e.getError().getErrorMsg(),
+                    req.getJsCode(), e);
             throw new ServiceException("微信登录失败，请稍后重试");
         }
         String openId = wxMaJscode2SessionResult.getOpenid();
         String sessionKey = wxMaJscode2SessionResult.getSessionKey();
-        log.info("login openid: {}, sessionKey: {}", openId, sessionKey);
+        // sessionKey 可用于解密用户敏感数据，属于凭据，不能进日志；openid 便于按用户排查
+        log.info("微信登录成功, openid: {}", openId);
 
         // 首次登录（库里无该 openId 会员）时创建会员记录并写入本次提交的昵称/头像
         boolean userExists = reservationUserService.checkReservationUserByOpenId(openId);

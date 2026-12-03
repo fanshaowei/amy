@@ -635,6 +635,7 @@ onPullDownRefresh(() => {
 .notice {
   padding: 24rpx 26rpx 20rpx;
   margin: 36rpx 24rpx 0;
+  /* 背景渐变已下沉到 art-dark-glass，与 Hero / 快捷入口 / 骨架同款，此处不再单独覆盖 */
   @include art-dark-glass(28rpx);
   overflow: hidden;
 }
@@ -684,12 +685,10 @@ onPullDownRefresh(() => {
   font-weight: 600;
 }
 .notice__divider {
-  height: 1rpx;
   margin: 20rpx 0 12rpx;
-  /* 注意：不能写成 linear-gradient(90deg, $art-gradient-gold, ...)——
-   * $art-gradient-gold 本身就是一个 linear-gradient()，嵌进另一个 gradient 会输出
-   * 非法的嵌套渐变，整条声明被丢弃、分隔线直接不显示。这里只取它的起始色。 */
-  background: linear-gradient(90deg, #cf9f52 0%, rgba(200, 163, 92, 0.04) 100%);
+  /* 高度走 art-hairline：1rpx 在真机会被取整成 0，开发工具却能看见。
+   * 注意不要传 $art-gradient-gold（它本身是渐变，嵌套会整条声明失效）。 */
+  @include art-hairline(#cf9f52, rgba(200, 163, 92, 0.1));
 }
 .notice__swiper {
   /* 高度由脚本里的 NOTICE_ROW_HEIGHT × NOTICE_VISIBLE_COUNT 内联给出，

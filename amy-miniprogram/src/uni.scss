@@ -166,15 +166,21 @@ $uni-border-radius-circle: 50%;
 }
 
 /* 浅色磨砂玻璃：与首页 Hero / 项目海报卡同一套语言，供快捷入口、动态、骨架复用。
- * 半透明淡染 + 背景模糊，透出 App.vue 的光晕；靠投影与顶部高光表达层次。 */
+ * 半透明淡染 + 背景模糊，透出 App.vue 的光晕；靠投影与顶部高光表达层次。
+ *
+ * 渐变与 Hero 完全一致（角度 118deg、三个停靠点、fallback 全部对齐）：
+ * 纯白透光 → 主题淡染 → 主题强调色。原来是两段（淡染 45% → 强调 14%），
+ * 起点白度低、跨度小，卡片显得灰绿平铺，和上方 Hero 的透光感不在一个调性。
+ * 统一放在 mixin 里，三处调用（快捷入口 / 预约动态 / 骨架）自动同款。 */
 @mixin art-dark-glass($radius: 28rpx) {
   box-sizing: border-box;
   color: $art-text;
-  background-color: var(--spas-card-glass, rgba(255, 255, 255, 0.84));
+  background-color: var(--spas-card-glass, rgba(255, 255, 255, 0.88));
   background-image: linear-gradient(
-    120deg,
-    var(--spas-card-glass-glow, rgba(255, 255, 255, 0.4)) 0%,
-    var(--spas-accent-soft, rgba(95, 184, 154, 0.14)) 100%
+    118deg,
+    rgba(255, 255, 255, 0.9) 0%,
+    var(--spas-card-glow, rgba(255, 255, 255, 0.55)) 52%,
+    var(--spas-accent-soft, rgba(95, 184, 154, 0.18)) 100%
   );
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   backdrop-filter: blur(18px) saturate(160%);
@@ -182,6 +188,26 @@ $uni-border-radius-circle: 50%;
   box-shadow: 0 2rpx 6rpx rgba(21, 29, 51, 0.04),
     0 14rpx 36rpx var(--spas-card-shadow, rgba(46, 125, 99, 0.12)),
     inset 0 1rpx 0 rgba(255, 255, 255, 0.85);
+}
+
+/* 发丝分隔线：专治「开发工具看得见、真机不显示」
+ * 1rpx 在 375pt 设备上只有 0.5px，WebView 布局时会被取整成 0 —— 微信开发者工具
+ * （Chromium）按亚像素绘制所以看得见，真机（iOS WKWebView / 部分安卓）直接不画。
+ * 改成「1px 高 + scaleY()」：布局高度 1px 必定非零，视觉按 $scale 收缩。
+ * $scale 默认 0.75 而非 0.5：0.5 时实际只有半像素，抗锯齿把颜色摊进背景，
+ * 真机上看起来「似有似无」；0.75 约等于 2~3 个物理像素，够细也够实。
+ * ⚠️ $from / $to 只能传颜色值，不能传 $art-gradient-gold 这类「渐变变量」：
+ *    嵌套渐变是非法 CSS，整条声明会被丢弃，同样表现为「线不显示」。 */
+@mixin art-hairline(
+  $from: rgba(200, 163, 92, 0.55),
+  $to: rgba(200, 163, 92, 0.04),
+  $angle: 90deg,
+  $scale: 0.75
+) {
+  height: 1px;
+  transform: scaleY($scale);
+  transform-origin: 50% 0;
+  background: linear-gradient($angle, $from, $to);
 }
 
 /* 海报卡上的暖金主按钮（深底上使用，文字为墨靛）。

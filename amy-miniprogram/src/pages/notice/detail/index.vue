@@ -129,9 +129,10 @@ onLoad((query) => {
   margin: 0 10rpx;
 }
 .notice-detail__divider {
-  height: 1rpx;
   margin: 26rpx 0;
-  background: linear-gradient(90deg, $art-gradient-gold, rgba(200, 163, 92, 0.04));
+  /* 原来传的是 $art-gradient-gold（它本身是渐变），嵌套渐变非法 → 整条声明被丢弃，
+   * 这条线其实一直是坏的。改走 art-hairline，只传颜色。 */
+  @include art-hairline(#cf9f52, rgba(200, 163, 92, 0.1));
 }
 .notice-detail__content {
   font-size: 28rpx;

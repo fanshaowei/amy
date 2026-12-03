@@ -121,8 +121,8 @@ const remainStateLabel = computed(() => {
   overflow: hidden;
   border-radius: 32rpx;
   margin-bottom: 32rpx;
-  /* 内容撑高；min-height 保证上半留出看图的呼吸区 */
-  min-height: 560rpx;
+  /* 高度只由 .activity-card__inner 的 min-height 决定（单一来源），
+   * 外层再写一次会变成两处要同步维护的魔法数字。 */
   /* 图片未加载完时的兜底色 */
   background-color: #e9eff3;
   box-shadow: 0 2rpx 6rpx rgba(21, 29, 51, 0.05),
@@ -162,7 +162,10 @@ const remainStateLabel = computed(() => {
   position: relative;
   z-index: 2;
   box-sizing: border-box;
-  min-height: 560rpx;
+  /* 480rpx 是这版卡片一直以来的高度；主题改造时被连带抬到 560rpx，
+   * 多出的 80rpx 会被 space-between 全部塞进「编号行 ↔ 标题」之间，
+   * 表现为一块莫名的空白，故改回原值。 */
+  min-height: 480rpx;
   padding: 26rpx 30rpx 34rpx;
   display: flex;
   flex-direction: column;
@@ -259,9 +262,9 @@ const remainStateLabel = computed(() => {
   color: rgba(21, 29, 51, 0.72);
 }
 .activity-card__rule {
-  height: 1rpx;
+  /* 高度走 art-hairline：1rpx 在真机会被取整成 0，开发工具却能看见 */
   margin: 18rpx 0 16rpx;
-  background: linear-gradient(90deg, rgba(200, 163, 92, 0.55), rgba(200, 163, 92, 0.04));
+  @include art-hairline(rgba(200, 163, 92, 0.6), rgba(200, 163, 92, 0.1));
 }
 
 /* ---------- 底部：号源 + 按钮 ---------- */
