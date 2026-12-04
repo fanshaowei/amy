@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -65,25 +66,36 @@ public class MinaAppService {
         IPage<Projects> projectsIPage = projectsService.selectProjectsList(page, criteria);
 
         Date todayStart = DateUtils.toDate(LocalDate.now());
+        String todayKey = LocalDate.now().toString();
         IPage<MinaHomePageProjectResp> pageResp = new Page<>();
         List<MinaHomePageProjectResp> list = projectsIPage.getRecords()
                 .stream()
                 .filter(project -> Objects.equals(project.getStatus(), ProjectStatus.NORMAL.getCode()))
                 .map(project -> {
                     List<ReservationStock> stocks = reservationStockService.selectStockByIdAndTimeGe(project.getProjectId(), todayStart);
-                    TreeMap<String, List<ReservationStock>> stocksGroupByDate = this.groupStocksByDate(stocks);
 
-                    Integer totalReservationCount = stocks.stream()
+                    // 12:00 前当天照旧参与展示——即使 11:30 起当天时段已全部置为不可预约，
+                    // 也要留着当天，否则「当天没了、第二天新号还没放」会让卡片既无日期也无余号可展示。
+                    LocalTime now = LocalTime.now();
+                    boolean todayHidden = isPastTodayHideTime(now);
+                    List<ReservationStock> visibleStocks = stocks.stream()
+                            .filter(stock -> !isHiddenTodaySlot(stock.getReservationTime(), todayHidden, todayKey))
+                            .toList();
+                    TreeMap<String, List<ReservationStock>> stocksGroupByDate = this.groupStocksByDate(visibleStocks);
+
+                    // 余号/总量只统计「正常可预约(1)」的行：已过可预约时间(0)/手动关闭(2) 的时段不可约
+                    List<ReservationStock> bookableStocks = visibleStocks.stream()
                             .filter(stock -> ReservationStockStatus.AVAILABLE.getCode().equals(stock.getStatus()))
-                            .mapToInt(ReservationStock::getReleaseCount)
+                            .toList();
+
+                    Integer totalReservationCount = bookableStocks.stream()
+                            .mapToInt(stock -> nvl(stock.getReleaseCount()))
                             .sum();
-                    Integer reservationCount = stocks.stream()
-                            .filter(stock -> ReservationStockStatus.AVAILABLE.getCode().equals(stock.getStatus()))
-                            .mapToInt(ReservationStock::getReservedCount)
+                    Integer reservationCount = bookableStocks.stream()
+                            .mapToInt(stock -> nvl(stock.getReservedCount()))
                             .sum();
-                    Integer remainingReservationCount = stocks.stream()
-                            .filter(stock -> ReservationStockStatus.AVAILABLE.getCode().equals(stock.getStatus()))
-                            .mapToInt(stock -> stock.getReleaseCount() - stock.getReservedCount())
+                    Integer remainingReservationCount = bookableStocks.stream()
+                            .mapToInt(stock -> nvl(stock.getReleaseCount()) - nvl(stock.getReservedCount()))
                             .sum();
                     String reservationStartDate = null;
                     String reservationEndDate = null;
@@ -175,7 +187,19 @@ public class MinaAppService {
         // 按日期分组（TreeMap 保证日期升序）；日期 key 直接从 DATETIME 字段格式化得到 yyyy-MM-dd
         Map<String, List<ReservationStock>> stocksByDate = groupStocksByDate(stocks);
 
+        // 过了中午 12:00（第二天放号时刻）：当天号源不再对外展示，整组不返回。
+        // 12:00 前照旧返回当天（即使 11:30 起已全部置为不可预约）——那半小时里第二天的新号还没放出来，
+        // 提前藏掉当天会让页面「当天没了、明天还没号」，出现空窗。
+        LocalTime now = LocalTime.now();
+        boolean todayHidden = isPastTodayHideTime(now);
+        String todayKey = LocalDate.now().toString();
+
         stocksByDate.forEach((datePrefix, dayStocks) -> {
+            if (todayHidden && todayKey.equals(datePrefix)) {
+                log.info("skip today's reservation info after 12:00, projectId:{}, date:{}, now:{}",
+                        projectId, datePrefix, now);
+                return;
+            }
             // 同一天内按时段升序
             dayStocks.sort(Comparator.comparing(ReservationStock::getReservationTime));
             MinaProjectReservationInfoResp.ReservationDetails reservationDetails =
@@ -191,8 +215,31 @@ public class MinaAppService {
         return resp;
     }
 
-    private TreeMap<String, List<ReservationStock>> groupStocksByDate(List<ReservationStock> stocks) {
-        TreeMap<String, List<ReservationStock>> stocksByDate = new TreeMap<>();
+    /**
+     * 当天预约信息的下线时刻：中午 12:00（第二天名额的放号时刻）。
+     *
+     * <p><b>刻意不用项目的 cut_off_time（本库 11:30）</b>：11:30 只是当天「停止放号/停止下单」的时刻，
+     * 第二天的新号要到 12:00 才放出。若 11:30 就把当天从接口里去掉，11:30–12:00 这半小时
+     * 会出现「当天没了、明天还没放号」的空窗，小程序上什么都选不到。
+     * 因此统一按 12:00 下线：12:00 前照旧返回当天（哪怕时段已全部不可预约），12:00 起不再返回。</p>
+     */
+    private static final LocalTime TODAY_HIDE_TIME = LocalTime.NOON;
+
+    /** 是否已过「当天预约信息下线时刻」（12:00，含正点） */
+    private static boolean isPastTodayHideTime(LocalTime now) {
+        return !now.isBefore(TODAY_HIDE_TIME);
+    }
+
+    /**
+     * 该库存行是否属于「今天且今天已下线」。
+     * 12:00 起当天所有时段都不再对外展示（整组剔除，不逐段判断 status）。
+     */
+    private static boolean isHiddenTodaySlot(Date reservationTime, boolean todayHidden, String todayKey) {
+        return todayHidden && reservationTime != null
+                && todayKey.equals(DateUtils.parseDateToStr(DateUtils.YYYY_MM_DD, reservationTime));
+    }
+
+    private TreeMap<String, List<ReservationStock>> groupStocksByDate(List<ReservationStock> stocks) {        TreeMap<String, List<ReservationStock>> stocksByDate = new TreeMap<>();
         for (ReservationStock stock : stocks) {
             Date reservationTime = stock.getReservationTime();
             if (reservationTime == null) {
