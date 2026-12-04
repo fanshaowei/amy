@@ -49,11 +49,15 @@ public class ReservationStockTask {
     }
 
     /**
-     * 每天更新当天库存状态
+     * 关闭「已经开始」的库存时段（每 30 分钟触发一次）。
+     *
+     * <p>历史实现是每天 11:30 一次性把当天所有时段（按项目 cut_off_time）关掉，
+     * 结果 10 点之后仍能约到 9:00-10:00 的号。现在按当前时刻逐段关闭：过了 10 点，
+     * 9:00 与 9:30 两段不可预约，10:00 及之后的时段保留。</p>
      */
     public void updateExpireStock() {
         log.info("Start to updateExpireStock");
-        spasLock.run(reservationStockService::setReservationStockExpireByProjectCutOffTime,
+        spasLock.run(reservationStockService::expirePassedStock,
                 "updateExpireStock", "updateExpireStock");
         log.info("Finish updating expire stock");
     }

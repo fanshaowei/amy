@@ -73,7 +73,13 @@ public interface IReservationStockService extends IService<ReservationStock> {
     List<ReservationStock> selectAllExcludeStatus(ReservationStockStatus excludeStatus);
 
     /**
-     * 根据项目的截止预约时间，将当天之前的库存设置为过期不可预约
+     * 将「已经开始」的库存时段置为过期不可预约，并清掉对应的 Redis 库存 key。
+     *
+     * <p>判定基准是当前时刻（截断到分钟），即 {@code reservation_time < 当前分钟整点} 视为已开始；
+     * 若项目配置了当天截止时间且当前已过截止点，则连截止那一段一起关闭（如 11:30 之后
+     * 连 11:30-12:00 这段也不再开放）。每 30 分钟执行一次即可做到「过了 10 点就约不到 9-10 点」。</p>
+     *
+     * @return 本次置为过期的库存行数
      */
-    int setReservationStockExpireByProjectCutOffTime();
+    int expirePassedStock();
 }

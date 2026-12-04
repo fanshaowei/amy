@@ -33,7 +33,9 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
@@ -92,8 +94,21 @@ public class SubmitReservationOrderService {
     }
 
     private void reservationPreCheck(SubmitReservationReq req, ReservationUser user) {
+        Date reservationTime = req.getReservationTime();
+
+        // 时段已经开始就不能再约：与定时任务 expirePassedStock 同一口径（截断到分钟），
+        // 这样 10:00:03 提交时 10:00-10:30 这一段仍可约，而 09:00/09:30 两段已经拒绝。
+        // 放在库存判断之前，避免已过期时段被 Redis 里的残留余量误判成「预约已满」。
+        LocalDateTime slotStart = LocalDateTime.ofInstant(reservationTime.toInstant(), ZoneId.systemDefault());
+        LocalDateTime nowMinute = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES);
+        if (slotStart.isBefore(nowMinute)) {
+            log.warn("reservationPreCheck reject: 时段已开始, userId:{}, projectId:{}, slot:{}, now:{}",
+                    user.getReservationUserId(), req.getProjectId(), slotStart, nowMinute);
+            throw new ServiceException("该时段预约时间已过，请选择之后的时间段");
+        }
+
         // 检查库存
-        String reservationTimeStr = DateUtils.parseDateToStr(DateUtils.YYYYMMDDHHMM, req.getReservationTime());
+        String reservationTimeStr = DateUtils.parseDateToStr(DateUtils.YYYYMMDDHHMM, reservationTime);
         String stockKey = String.format(RESERVATION_STOCK_KEY_PREFIX, req.getProjectId(), reservationTimeStr);
         String stockValue = stringRedisTemplate.opsForValue().get(stockKey);
         if (stockValue == null || "0".equals(stockValue)) {
@@ -119,17 +134,20 @@ public class SubmitReservationOrderService {
         }
 
         // 项目是否在该日期该时段开放预约（配置了「不可预约」的时段直接拒绝）
-        Date reservationTime = req.getReservationTime();
         if (!projectReservationConfigService.isTimeSlotOpen(project.getProjectId(), reservationTime)) {
             throw new ServiceException("该日期该时段已设置为不可预约，请选择其它时间");
         }
 
-        // 超过当天时间的中午11点半，不能预约当天的号
-        Date cutOffTime = DateUtils.parseDate(String.format("%s %s", DateUtils.getDate(), project.getReservationEndTime()));
-        Date nowDate = new Date();
-        if(nowDate.after(cutOffTime) && DateUtils.isSameDay(reservationTime, nowDate)) {
-            String msg = String.format("已经过了当天可预约时间(%s)", project.getReservationEndTime());
-            throw new ServiceException(msg);
+        // 过了当天截止预约时间（project.cut_off_time，如 11:30），当天所有时段都不再接受预约；
+        // 与定时任务 expirePassedStock 的 cutOff 分支同口径（原来这里用的是 reservation_end_time=12:00，
+        // 与注释/文案里的「11 点半」不一致，导致 11:30~12:00 还能提交当天 11:30 的号）
+        String cutOffTimeStr = project.getCutOffTime();
+        if (Strings.isNotBlank(cutOffTimeStr)) {
+            Date cutOffTime = DateUtils.parseDate(String.format("%s %s", DateUtils.getDate(), cutOffTimeStr));
+            Date nowDate = new Date();
+            if (cutOffTime != null && nowDate.after(cutOffTime) && DateUtils.isSameDay(reservationTime, nowDate)) {
+                throw new ServiceException(String.format("已经过了当天可预约时间(%s)", cutOffTimeStr));
+            }
         }
 
         // 校验随行人数

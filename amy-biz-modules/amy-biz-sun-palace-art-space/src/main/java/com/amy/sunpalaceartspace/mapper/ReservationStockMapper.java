@@ -26,6 +26,4 @@ public interface ReservationStockMapper extends BaseMapper<ReservationStock> {
                                @Param("reservationTime") Date reservationTime,
                                @Param("updateTime") Date updateTime,
                                @Param("reservationUserCount") int reservationUserCount);
-
-    int updateReservationStockExpireByProjectCutOffTime();
 }
