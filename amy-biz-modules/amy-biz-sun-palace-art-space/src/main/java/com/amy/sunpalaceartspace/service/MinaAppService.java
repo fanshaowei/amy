@@ -70,16 +70,19 @@ public class MinaAppService {
                 .stream()
                 .filter(project -> Objects.equals(project.getStatus(), ProjectStatus.NORMAL.getCode()))
                 .map(project -> {
-                    List<ReservationStock> stocks = reservationStockService.selectValidStockByIdAndTimeGe(project.getProjectId(), todayStart);
+                    List<ReservationStock> stocks = reservationStockService.selectStockByIdAndTimeGe(project.getProjectId(), todayStart);
                     TreeMap<String, List<ReservationStock>> stocksGroupByDate = this.groupStocksByDate(stocks);
 
                     Integer totalReservationCount = stocks.stream()
+                            .filter(stock -> ReservationStockStatus.AVAILABLE.getCode().equals(stock.getStatus()))
                             .mapToInt(ReservationStock::getReleaseCount)
                             .sum();
                     Integer reservationCount = stocks.stream()
+                            .filter(stock -> ReservationStockStatus.AVAILABLE.getCode().equals(stock.getStatus()))
                             .mapToInt(ReservationStock::getReservedCount)
                             .sum();
                     Integer remainingReservationCount = stocks.stream()
+                            .filter(stock -> ReservationStockStatus.AVAILABLE.getCode().equals(stock.getStatus()))
                             .mapToInt(stock -> stock.getReleaseCount() - stock.getReservedCount())
                             .sum();
                     String reservationStartDate = null;
@@ -164,7 +167,7 @@ public class MinaAppService {
                 .build();
 
         Date todayStart = DateUtils.toDate(LocalDate.now());
-        List<ReservationStock> stocks = reservationStockService.selectValidStockByIdAndTimeGe(projectId, todayStart);
+        List<ReservationStock> stocks = reservationStockService.selectStockByIdAndTimeGe(projectId, todayStart);
         if (stocks.isEmpty()) {
             log.info("项目当天及以后暂无库存记录: projectId:{} today:{}", projectId, todayStart);
             return resp;

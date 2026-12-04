@@ -60,10 +60,9 @@ public class ReservationStockServiceImpl extends ServiceImpl<ReservationStockMap
     }
 
     @Override
-    public List<ReservationStock> selectValidStockByIdAndTimeGe(Long projectId, Date minDate) {
+    public List<ReservationStock> selectStockByIdAndTimeGe(Long projectId, Date minDate) {
         LambdaQueryWrapper<ReservationStock> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(ReservationStock::getProjectId, projectId)
-                .eq(ReservationStock::getStatus, ReservationStockStatus.AVAILABLE.getCode())
                 .ge(ReservationStock::getReservationTime, minDate)
                 .orderByAsc(ReservationStock::getReservationTime);
         return list(wrapper);

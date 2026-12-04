@@ -41,7 +41,7 @@ public interface IReservationStockService extends IService<ReservationStock> {
      * @param minDate   时间下界（含）
      * @return 库存列表
      */
-    List<ReservationStock> selectValidStockByIdAndTimeGe(Long projectId, Date minDate);
+    List<ReservationStock> selectStockByIdAndTimeGe(Long projectId, Date minDate);
 
     /**
      * 预约成功后累加已预约数（用于库存统计：可用 = 已放号 - 已预约）
