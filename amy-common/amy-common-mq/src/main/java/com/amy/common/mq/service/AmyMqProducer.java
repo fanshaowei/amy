@@ -2,13 +2,15 @@ package com.amy.common.mq.service;
 
 import com.alibaba.fastjson.JSONObject;
 import com.amy.common.mq.bo.AmyMqProducerBO;
-import lombok.AllArgsConstructor;
+import io.micrometer.tracing.Span;
+import io.micrometer.tracing.Tracer;
+import io.micrometer.tracing.propagation.Propagator;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.rocketmq.client.producer.SendCallback;
 import org.apache.rocketmq.client.producer.SendResult;
 import org.apache.rocketmq.spring.core.RocketMQLocalRequestCallback;
 import org.apache.rocketmq.spring.core.RocketMQTemplate;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.stereotype.Component;
@@ -18,9 +20,44 @@ import java.util.function.Consumer;
 
 @Slf4j
 @Component
-@AllArgsConstructor
 public class AmyMqProducer<T extends AmyMqProducerBO> {
     private final RocketMQTemplate rocketMQTemplate;
+
+    /**
+     * 链路追踪是「有则用、无则跳过」的可选能力：
+     * 只依赖了 amy-common-mq 而没引 bridge 的服务里不存在 Tracer / Propagator bean，
+     * 用 ObjectProvider 拿，避免构造器注入失败导致起不来。
+     */
+    private final ObjectProvider<Tracer> tracerProvider;
+    private final ObjectProvider<Propagator> propagatorProvider;
+
+    public AmyMqProducer(RocketMQTemplate rocketMQTemplate,
+                         ObjectProvider<Tracer> tracerProvider,
+                         ObjectProvider<Propagator> propagatorProvider) {
+        this.rocketMQTemplate = rocketMQTemplate;
+        this.tracerProvider = tracerProvider;
+        this.propagatorProvider = propagatorProvider;
+    }
+
+    /**
+     * 构造消息体，并把当前 trace 上下文写进 Spring Message header（默认 W3C 的 traceparent）。
+     *
+     * <p>rocketmq-spring 会把非保留的 Spring Message header 原样转成 RocketMQ 的
+     * user property，所以消费端从 {@code MessageExt#getUserProperty} 里就能取回，
+     * 用 {@link Propagator#extract} 续接同一条 trace —— 不需要把 traceId 塞进业务消息体。</p>
+     *
+     * <p>当前线程没有 span（定时任务、启动阶段）时什么都不加，消费端会自己新建一条 trace。</p>
+     */
+    private <P> Message<P> buildTracedMessage(P payload) {
+        MessageBuilder<P> builder = MessageBuilder.withPayload(payload);
+        Tracer tracer = tracerProvider.getIfAvailable();
+        Propagator propagator = propagatorProvider.getIfAvailable();
+        Span current = tracer == null ? null : tracer.currentSpan();
+        if (current != null && propagator != null) {
+            propagator.inject(current.context(), builder, (carrier, key, value) -> carrier.setHeader(key, value));
+        }
+        return builder.build();
+    }
 
     /**
      * 普通字符串消息，同步
@@ -30,7 +67,7 @@ public class AmyMqProducer<T extends AmyMqProducerBO> {
     public void convertAndSend(String topic, T messageData) {
         String messageDataStr = JSONObject.toJSONString(messageData);
         log.info("convertAndSend send Message topic: {}, messageData : {}", topic, messageDataStr);
-        rocketMQTemplate.convertAndSend(topic, messageDataStr);
+        rocketMQTemplate.syncSend(topic, buildTracedMessage(messageDataStr));
     }
 
     /**
@@ -43,7 +80,7 @@ public class AmyMqProducer<T extends AmyMqProducerBO> {
     public SendResult syncSend(String topic, T messageData) {
         String messageDataStr = JSONObject.toJSONString(messageData);
         log.info("syncSend send Message topic : {}, messageData : {}", topic, messageDataStr);
-        Message<?> message = MessageBuilder.withPayload(messageData).build();
+        Message<?> message = buildTracedMessage(messageData);
         SendResult sendResult = rocketMQTemplate.syncSend(topic, message);
         log.info("syncSend send Message result : {}", JSONObject.toJSONString(sendResult));
         return sendResult;
@@ -59,7 +96,7 @@ public class AmyMqProducer<T extends AmyMqProducerBO> {
     public SendResult syncSendOrderly(String topic, T messageData, String hashKey, int delayLevel){
         String messageDataStr = JSONObject.toJSONString(messageData);
         log.info("syncSendOrderly send message, topic : {}, messageData : {}", topic, messageDataStr);
-        Message<?> message = MessageBuilder.withPayload(messageData).build();
+        Message<?> message = buildTracedMessage(messageData);
         SendResult sendResult = rocketMQTemplate.syncSendOrderly(topic, message, hashKey);
         log.info("syncSendOrderly send message result : {}", JSONObject.toJSONString(sendResult));
         return sendResult;
@@ -73,7 +110,7 @@ public class AmyMqProducer<T extends AmyMqProducerBO> {
     public <R> R sendAndReceiveSync(String topic, T messageData, Class<R> clazz) {
         String messageDataStr = JSONObject.toJSONString(messageData);
         log.info("sendAndReceiveSync send message, topic : {}, messageData : {}", topic, messageDataStr);
-        Message<T> message = MessageBuilder.withPayload(messageData).build();
+        Message<T> message = buildTracedMessage(messageData);
         R result = rocketMQTemplate.sendAndReceive(topic, message, clazz);
         log.info("sendAndReceiveSync send message result: {}", result);
         return result;
@@ -87,7 +124,7 @@ public class AmyMqProducer<T extends AmyMqProducerBO> {
     public void asyncSend(String destination, T messageData, Consumer<SendResult> consumer) {
         String messageDataStr = JSONObject.toJSONString(messageData);
         log.info("asyncSend send message, topic : {}, messageData : {}", destination, messageDataStr);
-        Message<?> message = MessageBuilder.withPayload(messageData).build();
+        Message<?> message = buildTracedMessage(messageData);
         rocketMQTemplate.asyncSend(destination, message, new SendCallback() {
             @Override
             public void onSuccess(SendResult sendResult) {
@@ -112,7 +149,7 @@ public class AmyMqProducer<T extends AmyMqProducerBO> {
     public void sendAndReceiveAsync(String topic, T messageData, Consumer<String> consumer) {
         String messageDataStr = JSONObject.toJSONString(messageData);
         log.info("sendAndReceiveAsync send message, topic : {}, messageData : {}", topic, messageDataStr);
-        Message<String> message = MessageBuilder.withPayload(messageDataStr).build();
+        Message<String> message = buildTracedMessage(messageDataStr);
         rocketMQTemplate.sendAndReceive(topic, message,
                 new RocketMQLocalRequestCallback<String>() {
                     @Override public void onSuccess(String message) {

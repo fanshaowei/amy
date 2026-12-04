@@ -28,6 +28,13 @@
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
         </dependency>
+
+        <!-- 只依赖 tracing API（Tracer / Propagator），不引 bridge：
+             trace 的实现由各服务自己的 amy-common-log 提供，避免把 brave 强推给所有服务。 -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-tracing</artifactId>
+        </dependency>
     </dependencies>
 
 </project>

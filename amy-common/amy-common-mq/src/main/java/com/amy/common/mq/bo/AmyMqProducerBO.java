@@ -1,10 +1,5 @@
 package com.amy.common.mq.bo;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 /**
  * @ClassName AmyMqBO
  * @Description TODO

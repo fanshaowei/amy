@@ -256,7 +256,7 @@ public class SubmitReservationOrderService {
         List<FollowerReq> compUsers = bo.getCompUsers();
         int reservationUserCount = compUsers != null ? compUsers.size() + 1 : 1; // 包括主预约人
 
-        log.info("start reservateOrder ... ");
+        log.info("start reservateOrder: {} ... ", reservationNum);
         String reservationTimeStr = DateUtils.parseDateToStr(DateUtils.YYYYMMDDHHMM, bo.getReservationTime());
         String stockKey = String.format(RESERVATION_STOCK_KEY_PREFIX, projectId, reservationTimeStr);
         String userKey = String.format(RESERVATION_USER_DONE_KEY, userId);
@@ -296,9 +296,10 @@ public class SubmitReservationOrderService {
                                           Integer reservationUserCount) {
         Object rawResult;
         try {
-            log.info("start to run redis script for reservateOrder, userKey:{}, stockKey:{},reservationOrderId:{},reservationNum:{}",
-                    userKey, stockKey, reservationOrderId, reservationNum);
-            rawResult = stringRedisTemplate.execute(reserveScript, List.of(stockKey, userKey),
+            log.info("start to run redis script for reservateOrder, userKey:{}, stockKey:{},reservationOrderId:{},reservationNum:{},reservationUserCount:{}",
+                    userKey, stockKey, reservationOrderId, reservationNum, reservationUserCount);
+            rawResult = stringRedisTemplate.execute(reserveScript,
+                    List.of(stockKey, userKey),
                     reservationNum, String.valueOf(reservationUserCount), "600");
         } catch (Exception e) {
             log.error("执行redis预约脚本失败, stockKey:{}, reservationNum:{}", stockKey, reservationNum, e);
