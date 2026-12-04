@@ -46,4 +46,36 @@ public class SpasLock {
             }
         }
     }
+
+    /**
+     * 与 {@link #run} 的区别：拿不到锁时返回 false（而不是静默跳过），
+     * 让调用方自己决定是「稍后重试」还是「放弃本次」。
+     *
+     * <p>runnable 里抛出的运行时异常会原样向上抛出（finally 里已确保解锁），
+     * 调用方可以据此决定是否重投。</p>
+     */
+    public boolean tryRun(Runnable runnable, String lockName, String jobName) {
+        RLock lock = redissonClient.getLock(lockName);
+        boolean isLocked = false;
+        try {
+            isLocked = lock.tryLock(WAIT_TIME, LEASE_TIME, TimeUnit.SECONDS);
+            if (!isLocked) {
+                log.warn("Fail to get the lock: {}, jobName: {} 本次未执行", lockName, jobName);
+                return false;
+            }
+            log.info("Get the lock: {}, start to execute jobName: {}", lockName, jobName);
+            runnable.run();
+            log.info("Finish to execute the jobName: {}", jobName);
+            return true;
+        } catch (InterruptedException e) {
+            log.error("Interrupted while waiting for lock: {}, jobName: {}", lockName, jobName, e);
+            Thread.currentThread().interrupt();
+            return false;
+        } finally {
+            if (isLocked && lock.isHeldByCurrentThread()) {
+                lock.unlock();
+                log.info("Release lock: {} successfully", lockName);
+            }
+        }
+    }
 }

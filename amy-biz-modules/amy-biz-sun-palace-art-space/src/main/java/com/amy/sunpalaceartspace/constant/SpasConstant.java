@@ -45,6 +45,14 @@ public class SpasConstant {
     // 不再表示"一人一次"永久标记（预约频次改为按 DB 订单统计：1月最多2次、3天内不可重复）。
     public static final String RESERVATION_USER_DONE_KEY = "reservation:user:done:%s";
 
+    // 单笔订单处理锁（value=reservationOrderId）：MQ 重投与定时补单可能同时命中同一单，
+    // 用锁串行化，保证同一时刻只有一个执行者去扣库存/落单
+    public static final String RESERVATION_ORDER_LOCK_PREFIX = "reservation:order:lock:%s";
+
+    // 失败消息的最大补单次数：MQ 重投用完转 FAIL 后由定时任务补单，每条最多重放 2 次。
+    // 用满仍失败则不再自动重放（retry_count 达到上限即为终态），需人工介入。
+    public static final int RESERVATION_MESSAGE_MAX_RETRY = 2;
+
     /********** mq相关 ***********/
     public static final String MQ_TOPIC = "amy_message_spas_mq_topic";
     public static final String MQ_TAG = "amy_message_spas_mq_tag";

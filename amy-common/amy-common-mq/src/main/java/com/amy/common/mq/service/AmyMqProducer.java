@@ -122,6 +122,18 @@ public class AmyMqProducer<T extends AmyMqProducerBO> {
      * @param messageData
      */
     public void asyncSend(String destination, T messageData, Consumer<SendResult> consumer) {
+        asyncSend(destination, messageData, consumer, null);
+    }
+
+    /**
+     * 异步发送消息（可拿到发送失败回调）。
+     *
+     * <p>3 参重载在发送异常时只打一行 info、调用方收不到失败信号，
+     * 结果是「消息没发出去，业务表却停在待发送」。需要在发送失败时做补偿
+     * （如标记本地消息记录失败、交给补单任务重放）的调用方，用这个重载传 errorConsumer。</p>
+     */
+    public void asyncSend(String destination, T messageData, Consumer<SendResult> consumer,
+                          Consumer<Throwable> errorConsumer) {
         String messageDataStr = JSONObject.toJSONString(messageData);
         log.info("asyncSend send message, topic : {}, messageData : {}", destination, messageDataStr);
         Message<?> message = buildTracedMessage(messageData);
@@ -135,7 +147,9 @@ public class AmyMqProducer<T extends AmyMqProducerBO> {
 
             @Override
             public void onException(Throwable throwable) {
-                log.info( "asyncSend onException, exception : {}" ,throwable.getMessage());
+                log.error("asyncSend onException, topic : {}, messageData : {}", destination, messageDataStr, throwable);
+                if(null != errorConsumer)
+                    errorConsumer.accept(throwable);
             }
         });
     }

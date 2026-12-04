@@ -39,14 +39,14 @@ public interface IReservationMessageService extends IService<ReservationMessage>
             Long userId, Long projectId, String reservationId, Integer status);
 
     /**
-     * 按状态查询预约消息列表（用于发送/重试任务捞取 WAITING 或 FAIL 的消息）
+     * 查询可补单的失败消息（FAIL 且重试次数未达上限）
      *
-     * @param dateStart   开始时间
-     * @param dateEnd     结束时间
-     * @param status      状态枚举
-     * @return 消息列表（按创建时间升序）
+     * @param dateStart     开始时间
+     * @param dateEnd       结束时间
+     * @param maxRetryCount 最大补单次数
+     * @return 消息列表（按创建时间升序，只含还有重试机会的；retry_count 已达上限的消息不再返回）
      */
-    List<ReservationMessage> selectByStatus(Date dateStart, Date dateEnd, ReservationMessageStatus status);
+    List<ReservationMessage> selectRetryableFail(Date dateStart, Date dateEnd, int maxRetryCount);
 
     /**
      * 更新预约消息状态
@@ -82,12 +82,16 @@ public interface IReservationMessageService extends IService<ReservationMessage>
     boolean markFail(Long reservationMessageId);
 
     /**
-     * 重试次数 +1（配合 markFail 用于失败重试场景）
+     * 原子占用一次重试机会（retry_count + 1，仅当当前次数小于上限时才更新）。
+     *
+     * <p>既是并发闸门也是次数闸门：MQ 重投与定时补单、或多实例同时补单时，
+     * 只有拿到这次机会的执行者才会真正重放，且总次数不会超过 {@code maxRetryCount}。</p>
      *
      * @param reservationMessageId 消息ID
-     * @return 是否成功
+     * @param maxRetryCount        最大补单次数
+     * @return true=占用成功（可以重放）；false=已达上限或消息不存在
      */
-    boolean incrementRetryCount(Long reservationMessageId);
+    boolean tryAcquireRetry(Long reservationMessageId, int maxRetryCount);
 
     /**
      * 批量删除预约消息（软删除）

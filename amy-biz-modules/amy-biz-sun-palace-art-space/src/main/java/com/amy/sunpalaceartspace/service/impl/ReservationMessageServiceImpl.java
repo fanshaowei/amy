@@ -50,11 +50,14 @@ public class ReservationMessageServiceImpl extends ServiceImpl<ReservationMessag
     }
 
     @Override
-    public List<ReservationMessage> selectByStatus(Date dateStart, Date dateEnd, ReservationMessageStatus status) {
+    public List<ReservationMessage> selectRetryableFail(Date dateStart, Date dateEnd, int maxRetryCount) {
         LambdaQueryWrapper<ReservationMessage> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(ReservationMessage::getStatus, status.getCode())
+        wrapper.eq(ReservationMessage::getStatus, ReservationMessageStatus.FAIL.getCode())
                 .ge(ReservationMessage::getCreateTime, dateStart)
                 .le(ReservationMessage::getCreateTime, dateEnd)
+                // retry_count 可能是历史数据里的 NULL，按 0 次处理；已达上限的不再捞出来空转
+                .and(w -> w.isNull(ReservationMessage::getRetryCount)
+                        .or().lt(ReservationMessage::getRetryCount, maxRetryCount))
                 .orderByAsc(ReservationMessage::getCreateTime);
         return list(wrapper);
     }
@@ -90,18 +93,16 @@ public class ReservationMessageServiceImpl extends ServiceImpl<ReservationMessag
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public boolean incrementRetryCount(Long reservationMessageId) {
-        // 先取出当前重试次数，+1 后写回（避免并发下直接 set 累加丢失）
-        ReservationMessage current = getById(reservationMessageId);
-        if (current == null) {
-            return false;
-        }
-        ReservationMessage update = new ReservationMessage();
-        update.setRetryCount(current.getRetryCount() == null ? 1 : current.getRetryCount() + 1);
-        update.setUpdateTime(DateUtils.getNowDate());
+    public boolean tryAcquireRetry(Long reservationMessageId, int maxRetryCount) {
+        // 单条 UPDATE 完成「判上限 + 自增」：IFNULL 兼容历史 NULL，条件里带 < 上限，
+        // 并发时数据库行锁保证只有一个执行者能拿到这一张「重试券」
         LambdaUpdateWrapper<ReservationMessage> wrapper = new LambdaUpdateWrapper<>();
-        wrapper.eq(ReservationMessage::getReservationMessageId, reservationMessageId);
-        return update(update, wrapper);
+        wrapper.setSql("retry_count = IFNULL(retry_count, 0) + 1")
+                .set(ReservationMessage::getUpdateTime, DateUtils.getNowDate())
+                .eq(ReservationMessage::getReservationMessageId, reservationMessageId)
+                .and(w -> w.isNull(ReservationMessage::getRetryCount)
+                        .or().lt(ReservationMessage::getRetryCount, maxRetryCount));
+        return update(wrapper);
     }
 
     @Override

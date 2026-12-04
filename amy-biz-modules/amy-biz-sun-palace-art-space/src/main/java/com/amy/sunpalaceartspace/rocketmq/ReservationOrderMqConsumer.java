@@ -1,6 +1,8 @@
 package com.amy.sunpalaceartspace.rocketmq;
 
 import com.amy.sunpalaceartspace.domain.bo.ReservationOrderMqSendBO;
+import com.amy.sunpalaceartspace.exception.RetryableReservationException;
+import com.amy.sunpalaceartspace.service.IReservationMessageService;
 import com.amy.sunpalaceartspace.service.SubmitReservationOrderService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -32,10 +34,20 @@ import static com.amy.sunpalaceartspace.constant.SpasConstant.*;
 @Component
 @RocketMQMessageListener(consumerGroup = MQ_CONSUMER_GROUP, topic = MQ_TOPIC,
         selectorType = SelectorType.TAG, selectorExpression = MQ_TAG,
-        consumeMode = ConsumeMode.CONCURRENTLY, messageModel = MessageModel.CLUSTERING
+        consumeMode = ConsumeMode.CONCURRENTLY, messageModel = MessageModel.CLUSTERING,
+        maxReconsumeTimes = ReservationOrderMqConsumer.MAX_RECONSUME_TIMES
 )
 public class ReservationOrderMqConsumer implements RocketMQListener<MessageExt> {
+
+    /**
+     * 落单失败的最大重投次数。
+     * <p>瞬时故障（数据库抖动、连接中断）靠 MQ 快速重投解决；次数用完仍失败则把消息
+     * 置为 FAIL 交给定时补单，避免「消息进死信、订单永远卡在预约中」。</p>
+     */
+    static final int MAX_RECONSUME_TIMES = 3;
+
     private final SubmitReservationOrderService submitReservationOrderService;
+    private final IReservationMessageService reservationMessageService;
     private final ObjectMapper objectMapper;
     private final Tracer tracer;
     private final Propagator propagator;
@@ -49,6 +61,14 @@ public class ReservationOrderMqConsumer implements RocketMQListener<MessageExt> 
      *
      * <p>{@code extract} 会把生产者的 traceparent 解析成 parent，消费端成为它的子 span；
      * 同一个 traceId 也会写进 MDC，下方 service 里打的日志就都带上了。</p>
+     *
+     * <p>异常策略（避免同一条消息被两个通道同时重试）：</p>
+     * <ul>
+     *   <li>落单阶段的可重试失败 → 上抛让 MQ 重投（这段时间消息状态是 SENT，定时补单只扫 FAIL，不会插手）；</li>
+     *   <li>重投次数用完 → 先把消息置 FAIL 再上抛，此后由定时补单独占重放；</li>
+     *   <li>业务拒绝 / 落单之后的异常 → 只记日志不再上抛：重投会被 Lua 判成「重复预约」，
+     *       反而把一条已成功的订单改成预约失败。</li>
+     * </ul>
      */
     @Override
     public void onMessage(MessageExt raw) {
@@ -62,18 +82,37 @@ public class ReservationOrderMqConsumer implements RocketMQListener<MessageExt> 
                 .tag("messaging.destination", MQ_TOPIC)
                 .tag("messaging.rocketmq.message_id", raw.getMsgId())
                 .start();
+        ReservationOrderMqSendBO bo = null;
         // 进入 scope 后 Brave 的 MDCScopeDecorator 才会把 traceId 写进 MDC；
         // 不包这一层，日志里的 [%X{traceId:-}] 仍然是空的
         try (Tracer.SpanInScope ignored = tracer.withSpan(span)) {
             log.info("消费者接收消息: => {}", body);
-            ReservationOrderMqSendBO messageMqConsumerBO = objectMapper.readValue(body, ReservationOrderMqSendBO.class);
-            submitReservationOrderService.reservateOrder(messageMqConsumerBO);
+            bo = objectMapper.readValue(body, ReservationOrderMqSendBO.class);
+            submitReservationOrderService.reservateOrder(bo);
         } catch (JsonProcessingException e) {
             span.error(e);
+            log.error("消息体反序列化失败，重投也不会成功，将由 MQ 重投至死信, msgId:{}, reconsumeTimes:{}, body:{}",
+                    raw.getMsgId(), raw.getReconsumeTimes(), body, e);
             throw new RuntimeException(e);
+        } catch (RetryableReservationException e) {
+            span.error(e);
+            // 最后一次重投：置 FAIL 交给定时补单，此后 MQ 与补单不会同时重试
+            boolean lastChance = raw.getReconsumeTimes() >= MAX_RECONSUME_TIMES - 1;
+            log.error("落单失败（订单可整单重做），{}, msgId:{}, reconsumeTimes:{}, reservationOrderId:{}, "
+                            + "reservationNum:{}, body:{}",
+                    lastChance ? "重投次数已用完，已置消息为失败并转定时补单" : "交由 MQ 重投",
+                    raw.getMsgId(), raw.getReconsumeTimes(),
+                    bo == null ? null : bo.getReservationOrderId(),
+                    bo == null ? null : bo.getReservationNum(), body, e);
+            if (lastChance && bo != null) {
+                reservationMessageService.markFail(bo.getReservationMessageId());
+            }
+            throw e;
         } catch (Exception e) {
             span.error(e);
-            log.error("处理消息失败: => {}", body, e);
+            log.error("处理消息失败，不重投（业务拒绝或落单之后的异常，重投会二次扣减库存或把成功订单改成失败）, "
+                            + "msgId:{}, reconsumeTimes:{}, body:{}",
+                    raw.getMsgId(), raw.getReconsumeTimes(), body, e);
         } finally {
             span.end();
         }

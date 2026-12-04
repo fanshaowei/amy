@@ -4,6 +4,7 @@ import com.amy.common.core.exception.ServiceException;
 import com.amy.common.core.utils.DateUtils;
 import com.amy.common.mq.bo.AmyMqProducerBO;
 import com.amy.common.mq.service.AmyMqProducer;
+import com.amy.sunpalaceartspace.common.SpasLock;
 import com.amy.sunpalaceartspace.domain.bo.ReservationOrderMqSendBO;
 import com.amy.sunpalaceartspace.domain.entity.Projects;
 import com.amy.sunpalaceartspace.domain.entity.ReservationMessage;
@@ -14,6 +15,7 @@ import com.amy.sunpalaceartspace.domain.req.ReservationOrderReq;
 import com.amy.sunpalaceartspace.domain.req.mina.SubmitReservationReq;
 import com.amy.sunpalaceartspace.enums.ReservationMessageStatus;
 import com.amy.sunpalaceartspace.enums.ReservationOrderStatus;
+import com.amy.sunpalaceartspace.exception.RetryableReservationException;
 import com.amy.sunpalaceartspace.utils.PhoneVerifyUtil;
 import com.amy.sunpalaceartspace.utils.ReservationUtil;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -27,6 +29,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -60,6 +64,7 @@ public class SubmitReservationOrderService {
     private final StringRedisTemplate stringRedisTemplate;
     private final MinaAppLoginService minaAppLoginService;
     private final IProjectReservationConfigService projectReservationConfigService;
+    private final SpasLock spasLock;
 
     @Transactional
     public ReservationOrder submitReservationOrder(String token, SubmitReservationReq req) {
@@ -227,19 +232,59 @@ public class SubmitReservationOrderService {
         }
         bo.setReservationMessageId(reservationMessage.getReservationMessageId());
 
-        // 发送消息并更新发送状态
-        amyMqProducer.asyncSend(MQ_DESTINATE, bo,
-                (sendResult) -> {
-                    log.info("sendReservationOrderMq: {} sendResult: {}", bo, sendResult);
-                    SendStatus sendStatus = sendResult.getSendStatus();
-                    if(SEND_OK.equals(sendStatus)) {
-                        log.info("userId:{} sendReservationOrderMq: {} send success.", user.getReservationUserId(), reservationNum);
-                        reservationMessageService.markSent(reservationMessage.getReservationMessageId());
-                    } else {
-                        log.error("userId:{} sendReservationOrderMq: {} send fail, status: {}", user.getReservationUserId(), reservationNum, sendStatus);
-                        reservationMessageService.markFail(reservationMessage.getReservationMessageId());
-                    }
-                });
+        // 关键：消息必须等订单事务提交之后再发。
+        // 事务内发送时消费者可能比提交先到，拿着 orderId 查不到订单（getById 返回 null），
+        // 表现就是「库存扣了又退、订单卡在预约中」，日志里只有一句『预约失败，请稍后重试』。
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            log.info("sendReservationOrderMq: {} 已注册为事务提交后发送, reservationOrderId:{}, reservationMessageId:{}",
+                    reservationNum, bo.getReservationOrderId(), bo.getReservationMessageId());
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    doSendReservationOrderMq(bo);
+                }
+            });
+        } else {
+            // 无事务上下文（补单、内部直调等）时立即发送
+            log.info("sendReservationOrderMq: {} 当前无事务上下文，立即发送", reservationNum);
+            doSendReservationOrderMq(bo);
+        }
+    }
+
+    /**
+     * 真正发送消息并回写本地消息记录状态。
+     *
+     * <p>发送失败（异步回调报错、或同步抛异常）都把消息标记为 FAIL：
+     * 订单此时已提交为「预约中」，由补单任务 {@code makeUpUserOrderFromMq}
+     * 扫 FAIL 消息重放，不会因为一次发送抖动就永久卡单。</p>
+     */
+    private void doSendReservationOrderMq(ReservationOrderMqSendBO bo) {
+        Long reservationMessageId = bo.getReservationMessageId();
+        try {
+            // 发送消息并更新发送状态
+            amyMqProducer.asyncSend(MQ_DESTINATE, bo,
+                    (sendResult) -> {
+                        log.info("sendReservationOrderMq: {} sendResult: {}", bo, sendResult);
+                        SendStatus sendStatus = sendResult.getSendStatus();
+                        if(SEND_OK.equals(sendStatus)) {
+                            log.info("userId:{} sendReservationOrderMq: {} send success.", bo.getReservationUserId(), bo.getReservationNum());
+                            reservationMessageService.markSent(reservationMessageId);
+                        } else {
+                            log.error("userId:{} sendReservationOrderMq: {} send fail, status: {}, 已标记消息失败等待补单, reservationOrderId:{}",
+                                    bo.getReservationUserId(), bo.getReservationNum(), sendStatus, bo.getReservationOrderId());
+                            reservationMessageService.markFail(reservationMessageId);
+                        }
+                    },
+                    (throwable) -> {
+                        log.error("sendReservationOrderMq: {} 异步发送失败，订单已提交为预约中，标记消息失败等待补单, reservationOrderId:{}, reservationMessageId:{}",
+                                bo.getReservationNum(), bo.getReservationOrderId(), reservationMessageId, throwable);
+                        reservationMessageService.markFail(reservationMessageId);
+                    });
+        } catch (Exception e) {
+            log.error("sendReservationOrderMq: {} 发送异常（同步抛出），订单已提交为预约中，标记消息失败等待补单, reservationOrderId:{}, reservationMessageId:{}",
+                    bo.getReservationNum(), bo.getReservationOrderId(), reservationMessageId, e);
+            reservationMessageService.markFail(reservationMessageId);
+        }
     }
 
     /**
@@ -248,6 +293,41 @@ public class SubmitReservationOrderService {
      * @param bo
      */
     public void reservateOrder(ReservationOrderMqSendBO bo) {
+        Long reservationOrderId = bo.getReservationOrderId();
+        String reservationNum = bo.getReservationNum();
+        String lockName = String.format(RESERVATION_ORDER_LOCK_PREFIX, reservationOrderId);
+
+        // 一把锁 + 一道状态门禁，解决「同一单被重复处理」：
+        //  1) MQ 重投与定时补单任务可能同时命中同一单；
+        //  2) 拿到锁后再读状态，避免「判断-执行」之间被上一个执行者抢先完成；
+        //  3) 只有「预约中」的订单才继续，已成功/已失败直接跳过 ——
+        //     否则重复执行会被 Lua 判定为「重复预约」，把一条已成功的订单改成预约失败。
+        boolean executed = spasLock.tryRun(() -> {
+            ReservationOrder current = reservationOrderService.getById(reservationOrderId);
+            if (current == null) {
+                log.error("reservateOrder 订单不存在，需要重试, reservationOrderId:{}, reservationNum:{}", reservationOrderId, reservationNum);
+                throw new RetryableReservationException("预约订单不存在，稍后重试");
+            }
+            Integer currentStatus = current.getReservationStatus();
+            if (!ReservationOrderStatus.ORDERING.getStatus().equals(currentStatus)) {
+                log.warn("reservateOrder 跳过: 订单状态已是 {}（非预约中），视为已处理, reservationOrderId:{}, reservationNum:{}",
+                        currentStatus, reservationOrderId, reservationNum);
+                return;
+            }
+            doReservateOrder(bo);
+        }, lockName, "reservateOrder:" + reservationNum);
+
+        if (!executed) {
+            // 另一个执行者（MQ 重投 / 定时补单）正持有该单的锁：本次不重复扣库存，交给稍后重投
+            throw new RetryableReservationException("订单正在处理中，稍后重试");
+        }
+    }
+
+    /**
+     * 真正执行「抢库存 + 落单」。
+     * <p>调用方必须已经持有该订单的处理锁，并确认订单状态是「预约中」。</p>
+     */
+    private void doReservateOrder(ReservationOrderMqSendBO bo) {
         Long reservationOrderId = bo.getReservationOrderId();
         String reservationNum = bo.getReservationNum();
         Long projectId = bo.getProjectId();
@@ -268,17 +348,25 @@ public class SubmitReservationOrderService {
         // 落单（与 Redis 扣减解耦：若落单失败则回滚 Redis，避免永久占名额/永久锁用户）
         boolean update;
         try {
-            ReservationOrderReq req = new ReservationOrderReq();
-            BeanUtils.copyProperties(bo, req);
             update = reservationOrderService.updateReservationOrderStatus(reservationOrderId,
                     ReservationOrderStatus.WAIT_VERIFY, ReservationOrderStatus.WAIT_VERIFY.getName());
         } catch (Exception e) {
+            // 对外只抛「预约失败，请稍后重试」，所以这里必须带 e 打全栈：
+            // 否则日志里只剩一句业务提示，无法区分「订单查不到」「SQL 异常」「锁等待」等真实原因。
+            log.error("reservateOrder 落单异常（Redis 库存已由 Lua 扣减 {} 个，即将回滚）, reservationNum:{}, reservationOrderId:{}, "
+                            + "projectId:{}, userId:{}, stockKey:{}, userKey:{}",
+                    reservationUserCount, reservationNum, reservationOrderId, projectId, userId, stockKey, userKey, e);
             rollbackReservation(stockKey, userKey, reservationUserCount);
-            throw new ServiceException("预约失败，请稍后重试");
+            // 用可重投异常：此时库存与 userKey 都已还原，整单重做是安全的
+            throw new RetryableReservationException("预约失败，请稍后重试", e);
         }
         if (!update) {
+            // 走到这里说明 updateById 影响行数为 0（订单不存在、已被软删、或状态被并发改掉），与上面的异常分支区分开
+            log.error("reservateOrder 落单失败: updateReservationOrderStatus 影响行数为 0（订单未查到或被并发修改）, "
+                            + "reservationNum:{}, reservationOrderId:{}, projectId:{}, userId:{}, stockKey:{}, userKey:{}",
+                    reservationNum, reservationOrderId, projectId, userId, stockKey, userKey);
             rollbackReservation(stockKey, userKey, reservationUserCount);
-            throw new ServiceException("预约失败，请稍后重试");
+            throw new RetryableReservationException("预约失败，请稍后重试（订单状态更新影响行数为 0）");
         }
         String afterReserveStock = stringRedisTemplate.opsForValue().get(stockKey);
         log.info("reservateOrder success, projectId:{}, reservationTime:{}, userId:{}, reservationNum:{}, after reserve stock:{}",
@@ -347,32 +435,75 @@ public class SubmitReservationOrderService {
     }
 
     /**
-     * 扫描mq消息记录，补全用户失败订单
+     * 扫描mq消息记录，补全用户失败订单。
+     *
+     * <p>同一条消息最多补单 {@link com.amy.sunpalaceartspace.constant.SpasConstant#RESERVATION_MESSAGE_MAX_RETRY} 次：每轮真正重放前先用
+     * {@code tryAcquireRetry} 原子占用一次机会（并发下只有一个执行者拿得到）。用满仍失败则不再自动重放，
+     * 消息保持 FAIL 且 retry_count 达到上限即视为终态，需要人工介入手工处理。</p>
      */
     public void makeUpUserOrderFromMq(){
         Date today = DateUtils.toDate(LocalDate.now());
         Date tomorrow = DateUtils.toDate(LocalDate.now().plusDays(1));
 
-        reservationMessageService.selectByStatus(today, tomorrow, ReservationMessageStatus.FAIL)
-                .stream()
-                .forEach(reservationMessage -> {
-                    String msgContent = reservationMessage.getMsgContent();
-                    ReservationOrderMqSendBO reservationOrderMqSendBO = null;
-                    try {
-                        reservationOrderMqSendBO = objectMapper.readValue(msgContent, ReservationOrderMqSendBO.class);
-                    } catch (JsonProcessingException e) {
-                        throw new RuntimeException(e);
-                    }
-                    ReservationOrder reservationOrder = reservationOrderService.getById(reservationOrderMqSendBO.getReservationOrderId());
-                    Integer reservationStatus = reservationOrder.getReservationStatus();
-                    if(ReservationOrderStatus.ORDERING.getStatus().equals(reservationStatus)) {
-                        try{
-                            log.info("makeUpUserOrderFromMq, reservationOrderMqSendBO:{}", reservationOrderMqSendBO);
-                            reservateOrder(reservationOrderMqSendBO);
-                        }catch (Exception e){
-                            log.error("makeUpUserOrderFromMq failed, reservationOrderMqSendBO:{}", reservationOrderMqSendBO, e);
-                        }
-                    }
-                });
+        List<ReservationMessage> messages = reservationMessageService.selectRetryableFail(
+                today, tomorrow, RESERVATION_MESSAGE_MAX_RETRY);
+        if (messages.isEmpty()) {
+            return;
+        }
+        log.info("makeUpUserOrderFromMq start, 待补单消息数:{}, 单条补单上限:{}", messages.size(), RESERVATION_MESSAGE_MAX_RETRY);
+
+        for (ReservationMessage reservationMessage : messages) {
+            Long messageId = reservationMessage.getReservationMessageId();
+            int alreadyRetried = reservationMessage.getRetryCount() == null ? 0 : reservationMessage.getRetryCount();
+
+            ReservationOrderMqSendBO reservationOrderMqSendBO;
+            try {
+                reservationOrderMqSendBO = objectMapper.readValue(reservationMessage.getMsgContent(), ReservationOrderMqSendBO.class);
+            } catch (JsonProcessingException e) {
+                // 内容损坏的消息重放多少次都不会成功，收敛掉，避免每轮任务都在这里中断
+                log.error("makeUpUserOrderFromMq abort: 消息内容无法解析，已收敛, messageId:{}", messageId, e);
+                reservationMessageService.markSuccess(messageId);
+                continue;
+            }
+
+            ReservationOrder reservationOrder = reservationOrderService.getById(reservationOrderMqSendBO.getReservationOrderId());
+            if (reservationOrder == null) {
+                log.error("makeUpUserOrderFromMq skip: 订单不存在, messageId:{}, reservationOrderId:{}",
+                        messageId, reservationOrderMqSendBO.getReservationOrderId());
+                continue;
+            }
+            Integer reservationStatus = reservationOrder.getReservationStatus();
+            if (!ReservationOrderStatus.ORDERING.getStatus().equals(reservationStatus)) {
+                // 订单已不是「预约中」（已成功/已取消/已失败），这条失败消息没有重放价值，收敛掉避免每轮空转
+                log.info("makeUpUserOrderFromMq skip: 订单 {} 状态 {} 非预约中，收敛该失败消息",
+                        reservationOrder.getReservationOrderId(), reservationStatus);
+                reservationMessageService.markSuccess(messageId);
+                continue;
+            }
+
+            // 先占券再执行：拿不到说明本轮被其它执行者抢占，或次数已经用满
+            if (!reservationMessageService.tryAcquireRetry(messageId, RESERVATION_MESSAGE_MAX_RETRY)) {
+                log.warn("makeUpUserOrderFromMq skip: 消息 {} 未取到重试机会（并发被抢占或已达上限 {} 次），转人工处理",
+                        messageId, RESERVATION_MESSAGE_MAX_RETRY);
+                continue;
+            }
+
+            int attempt = alreadyRetried + 1;
+            try {
+                log.info("makeUpUserOrderFromMq, 第 {}/{} 次补单, messageId:{}, reservationOrderMqSendBO:{}",
+                        attempt, RESERVATION_MESSAGE_MAX_RETRY, messageId, reservationOrderMqSendBO);
+                reservateOrder(reservationOrderMqSendBO);
+                // 重放成功：把失败消息收敛成成功，避免下一轮任务重复扫到同一条
+                reservationMessageService.markSuccess(messageId);
+            } catch (Exception e) {
+                if (attempt >= RESERVATION_MESSAGE_MAX_RETRY) {
+                    log.error("makeUpUserOrderFromMq 补单次数已用满 {}/{}，不再自动重放，需人工处理, messageId:{}, reservationOrderMqSendBO:{}",
+                            attempt, RESERVATION_MESSAGE_MAX_RETRY, messageId, reservationOrderMqSendBO, e);
+                } else {
+                    log.error("makeUpUserOrderFromMq 第 {}/{} 次补单失败，下一轮继续, messageId:{}, reservationOrderMqSendBO:{}",
+                            attempt, RESERVATION_MESSAGE_MAX_RETRY, messageId, reservationOrderMqSendBO, e);
+                }
+            }
+        }
     }
 }
