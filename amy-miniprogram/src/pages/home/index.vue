@@ -187,12 +187,7 @@ onPullDownRefresh(() => {
     <view class="hero anim-up">
       <view class="hero__wave"></view>
       <view class="hero__body">
-        <view class="hero__eyebrow">
-          <view class="hero__rule"></view>
-          <text>SUN PALACE · ART SPACE</text>
-        </view>
-        <view class="hero__title">太阳宫<text class="hero__title-accent">艺术空间</text></view>
-        <view class="hero__slogan">孔雀 · 月光 · 洱海</view>
+        
         <view class="hero__chips">
           <view class="hero__chip">
             <AppIcon name="calendar" :size="22" color="#a8791f" />
@@ -210,7 +205,10 @@ onPullDownRefresh(() => {
         <view class="announce__mark">
           <image class="announce__icon" src="/static/公告.png" mode="aspectFit" />
         </view>
-        <text class="announce__label">公告</text>
+        <view class="announce__titles">
+          <text class="announce__title">公告</text>
+          <text class="announce__en">ANNOUNCEMENTS</text>
+        </view>
         <view class="announce__divider"></view>
         <swiper
           v-if="announcements.length"
@@ -239,6 +237,7 @@ onPullDownRefresh(() => {
     </view>
 
     <!-- ============ 搜索 ============ -->
+    <!-- 
     <view class="home__search anim-up--1">
       <view class="search-box">
         <AppIcon name="search" :size="30" color="#8a93b2" />
@@ -255,6 +254,7 @@ onPullDownRefresh(() => {
         </view>
       </view>
     </view>
+     -->
 
     <!-- ============ 快捷入口 ============ -->
     <!-- <view class="quick anim-up--1">
@@ -389,7 +389,7 @@ onPullDownRefresh(() => {
     <view class="home__footer">
       <view class="home__footer-rule"></view>
       <text class="home__footer-star">✦</text>
-      <text>太阳宫艺术空间 · 与美相约</text>
+      <text>与自然共舞，艺术与山海入怀</text>
       <view class="home__footer-rule"></view>
     </view>
   </view>
@@ -833,12 +833,24 @@ onPullDownRefresh(() => {
   width: 24rpx;
   height: 30rpx;
 }
-.announce__label {
+.announce__titles {
   flex-shrink: 0;
-  font-size: 21rpx;
-  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 2rpx;
+}
+.announce__title {
+  font-size: 27rpx;
+  font-weight: 700;
+  line-height: 1.2;
   letter-spacing: 1rpx;
-  color: $art-accent;
+  color: $art-text-strong;
+}
+.announce__en {
+  font-size: 16rpx;
+  line-height: 1.2;
+  letter-spacing: 1.6rpx;
+  color: $art-text-dim;
 }
 .announce__divider {
   flex-shrink: 0;

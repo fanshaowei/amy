@@ -7,9 +7,6 @@ import AppIcon from '@/components/AppIcon.vue'
 const props = withDefaults(defineProps<{ activity: Activity; index?: number }>(), { index: 0 })
 const emit = defineEmits<{ (e: 'book', id: number): void }>()
 
-/** 卡片序号：01 / 02 …用衬线数字做艺术化编号 */
-const serial = computed(() => String(props.index + 1).padStart(2, '0'))
-
 /** 可预约日期区间（后端直接下发开始/结束日期） */
 const dateRange = computed(() => {
   const { reservationStartDate, reservationEndDate } = props.activity
@@ -58,8 +55,8 @@ const remainStateLabel = computed(() => {
     <view class="activity-card__inner">
       <view class="activity-card__top">
         <view class="activity-card__serial">
-          <text class="activity-card__serial-num art-serif-num">{{ serial }}</text>
-          <text class="activity-card__serial-en">PROJECT</text>
+          <text class="activity-card__serial-title">预约详情</text>
+          <text class="activity-card__serial-en">Appointment Details</text>
         </view>
         <view class="activity-card__badge" :class="`badge--${remainState}`">
           <text class="activity-card__badge-dot"></text>
@@ -70,7 +67,7 @@ const remainStateLabel = computed(() => {
       <view class="activity-card__main">
         <view class="activity-card__eyebrow">
           <AppIcon name="location" :size="20" color="#a8791f" />
-          <text>太阳宫 · 艺术空间</text>
+          <text>大理·双廊·玉几岛</text>
         </view>
         <view class="activity-card__title">{{ activity.projectName }}</view>
 
@@ -180,8 +177,9 @@ const remainStateLabel = computed(() => {
 }
 .activity-card__serial {
   display: flex;
-  align-items: baseline;
-  gap: 8rpx;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2rpx;
   padding: 8rpx 16rpx 8rpx 14rpx;
   border-radius: 18rpx;
   background: rgba(255, 255, 255, 0.78);
@@ -190,14 +188,17 @@ const remainStateLabel = computed(() => {
   box-shadow: 0 4rpx 14rpx rgba(21, 29, 51, 0.12),
     inset 0 1rpx 0 rgba(255, 255, 255, 0.9);
 }
-.activity-card__serial-num {
-  font-size: 34rpx;
-  line-height: 1;
-  color: #a8791f;
+.activity-card__serial-title {
+  font-size: 26rpx;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 1rpx;
+  color: $art-text-strong;
 }
 .activity-card__serial-en {
-  font-size: 15rpx;
-  letter-spacing: 2rpx;
+  font-size: 14rpx;
+  line-height: 1.2;
+  letter-spacing: 1.4rpx;
   color: rgba(21, 29, 51, 0.5);
 }
 .activity-card__badge {
