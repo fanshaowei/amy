@@ -40,11 +40,13 @@ import static com.amy.sunpalaceartspace.constant.SpasConstant.*;
 public class ReservationOrderMqConsumer implements RocketMQListener<MessageExt> {
 
     /**
-     * 落单失败的最大重投次数。
-     * <p>瞬时故障（数据库抖动、连接中断）靠 MQ 快速重投解决；次数用完仍失败则把消息
-     * 置为 FAIL 交给定时补单，避免「消息进死信、订单永远卡在预约中」。</p>
+     * 落单失败的最大重投次数（reconsumeTimes 的上限）。
+     *
+     * <p>取 1 = 只重投一次（失败后约 10 秒再投一次，总共消费 2 次），之后立刻把消息置 FAIL
+     * 交给定时补单，让订单尽快落到终态。瞬时故障（数据库抖动）这一次重投足够应付；
+     * 「消费者读不到订单」那种结构性竞态已经由 afterCommit 发送根治，不需要靠多次重投兜。</p>
      */
-    static final int MAX_RECONSUME_TIMES = 3;
+    static final int MAX_RECONSUME_TIMES = 1;
 
     private final SubmitReservationOrderService submitReservationOrderService;
     private final IReservationMessageService reservationMessageService;
@@ -96,8 +98,13 @@ public class ReservationOrderMqConsumer implements RocketMQListener<MessageExt> 
             throw new RuntimeException(e);
         } catch (RetryableReservationException e) {
             span.error(e);
-            // 最后一次重投：置 FAIL 交给定时补单，此后 MQ 与补单不会同时重试
-            boolean lastChance = raw.getReconsumeTimes() >= MAX_RECONSUME_TIMES - 1;
+            // 已经是最后一次投递（reconsumeTimes 从 0 开始，等于上限时 MQ 不会再投）：
+            // 置 FAIL 交给定时补单，此后 MQ 与补单不会同时重试。
+            //
+            // 注意不能写成 >= MAX_RECONSUME_TIMES - 1：那样会在「倒数第二次」就置 FAIL，
+            // 而 MQ 还会再投一次，补单扫描（只扫 FAIL）就会与这次重投撞上。
+            // MAX=1 时尤其致命 —— 第一次失败就置 FAIL，10 秒后的重投与补单会并行。
+            boolean lastChance = raw.getReconsumeTimes() >= MAX_RECONSUME_TIMES;
             log.error("落单失败（订单可整单重做），{}, msgId:{}, reconsumeTimes:{}, reservationOrderId:{}, "
                             + "reservationNum:{}, body:{}",
                     lastChance ? "重投次数已用完，已置消息为失败并转定时补单" : "交由 MQ 重投",

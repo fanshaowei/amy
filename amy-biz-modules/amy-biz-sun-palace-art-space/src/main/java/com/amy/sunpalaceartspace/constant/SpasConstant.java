@@ -49,9 +49,16 @@ public class SpasConstant {
     // 用锁串行化，保证同一时刻只有一个执行者去扣库存/落单
     public static final String RESERVATION_ORDER_LOCK_PREFIX = "reservation:order:lock:%s";
 
-    // 失败消息的最大补单次数：MQ 重投用完转 FAIL 后由定时任务补单，每条最多重放 2 次。
-    // 用满仍失败则不再自动重放（retry_count 达到上限即为终态），需人工介入。
-    public static final int RESERVATION_MESSAGE_MAX_RETRY = 2;
+    // 失败消息的最大补单次数：MQ 重投用完转 FAIL 后由定时任务补单，每条最多重放 1 次。
+    // 用满仍失败则不再自动重放（retry_count 达到上限即为终态），且当次失败就把订单收敛为
+    // 「预约失败」，让用户尽快看到结果。
+    public static final int RESERVATION_MESSAGE_MAX_RETRY = 1;
+
+    // 「预约中」订单的兜底收敛阈值（分钟）：正常下单 1 秒内就能落单。
+    // 现在重试通道是「MQ 重投 1 次（约 10 秒）+ 补单 1 次（每 3 分钟一轮）」，全程不超过 5 分钟；
+    // 超过该阈值仍停在「预约中」只可能是通道整体失效（实例宕机未消费、消息丢失等），
+    // 由定时任务收敛为「预约失败」，避免订单永久卡在预约中、用户端一直显示处理中。
+    public static final int RESERVATION_ORDER_STALE_MINUTES = 30;
 
     /********** mq相关 ***********/
     public static final String MQ_TOPIC = "amy_message_spas_mq_topic";

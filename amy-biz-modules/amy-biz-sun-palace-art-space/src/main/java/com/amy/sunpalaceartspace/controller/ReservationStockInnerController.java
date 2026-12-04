@@ -68,7 +68,7 @@ public class ReservationStockInnerController
     @InnerAuth
     @PostMapping("/reservationOrder/makeUpFromMq")
     public R<Boolean> makeUpReservationOrderFromMq() {
-        reservationStockTask.makeUpUserOrderFromMq();
+        reservationStockTask.makeUpUserOrderFromMqRecord();
         return R.ok(true);
     }
 }

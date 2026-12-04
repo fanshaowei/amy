@@ -25,6 +25,7 @@ import com.amy.sunpalaceartspace.service.IReservationOrderService;
 import com.amy.sunpalaceartspace.service.IUserIdentityService;
 import com.amy.sunpalaceartspace.utils.*;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
@@ -285,6 +286,25 @@ public class ReservationOrderServiceImpl extends ServiceImpl<ReservationOrderMap
         order.setUpdateTime(DateUtils.getNowDate());
         order.setUpdateBy(SecurityUtils.getUsername());
         return updateById(order);
+    }
+
+    @Override
+    public boolean markFailedIfOrdering(Long reservationOrderId, String statusMsg) {
+        // 注意：reservation_status 列是 varchar(4)，必须用 String 传值。
+        // 传 Integer 会让 MySQL 把列转成数字比较（varchar_col = 4），导致
+        // idx_order_del_status_verify 失效退化成全表扫
+        String ordering = String.valueOf(ReservationOrderStatus.ORDERING.getStatus());
+        String failed = String.valueOf(ReservationOrderStatus.FAILED.getStatus());
+        // 条件更新：只有当前仍是「预约中」才改。
+        // 若另一执行者已经把订单落成「待核销」，这里必须无动作，否则会把成功订单改成失败。
+        LambdaUpdateWrapper<ReservationOrder> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(ReservationOrder::getReservationOrderId, reservationOrderId)
+                .eq(ReservationOrder::getReservationStatus, ordering)
+                .set(ReservationOrder::getReservationStatus, failed)
+                .set(ReservationOrder::getStatusMsg, statusMsg)
+                .set(ReservationOrder::getUpdateTime, DateUtils.getNowDate())
+                .set(ReservationOrder::getUpdateBy, "system");
+        return update(wrapper);
     }
 
     @Override

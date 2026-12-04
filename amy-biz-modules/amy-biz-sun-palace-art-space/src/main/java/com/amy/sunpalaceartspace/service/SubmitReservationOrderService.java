@@ -18,6 +18,7 @@ import com.amy.sunpalaceartspace.enums.ReservationOrderStatus;
 import com.amy.sunpalaceartspace.exception.RetryableReservationException;
 import com.amy.sunpalaceartspace.utils.PhoneVerifyUtil;
 import com.amy.sunpalaceartspace.utils.ReservationUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +41,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static com.amy.sunpalaceartspace.constant.SpasConstant.*;
 import static org.apache.rocketmq.client.producer.SendStatus.SEND_OK;
@@ -273,7 +275,7 @@ public class SubmitReservationOrderService {
      * 真正发送消息并回写本地消息记录状态。
      *
      * <p>发送失败（异步回调报错、或同步抛异常）都把消息标记为 FAIL：
-     * 订单此时已提交为「预约中」，由补单任务 {@code makeUpUserOrderFromMq}
+     * 订单此时已提交为「预约中」，由补单任务 {@code makeUpUserOrderFromMqRecord}
      * 扫 FAIL 消息重放，不会因为一次发送抖动就永久卡单。</p>
      */
     private void doSendReservationOrderMq(ReservationOrderMqSendBO bo) {
@@ -459,7 +461,19 @@ public class SubmitReservationOrderService {
      * {@code tryAcquireRetry} 原子占用一次机会（并发下只有一个执行者拿得到）。用满仍失败则不再自动重放，
      * 消息保持 FAIL 且 retry_count 达到上限即视为终态，需要人工介入手工处理。</p>
      */
-    public void makeUpUserOrderFromMq(){
+    public void makeUpUserOrderFromMqRecord(){
+        // 1) 按消息重放（有失败消息且次数未用满才执行）
+        retryFailedMessages();
+        // 2) 兜底清扫：重试通道全部走完仍停在「预约中」的订单
+        //（含本次改动之前就已卡住的存量单、消息丢失等极端情况）。两者互不影响，
+        // 清扫必须独立于「有没有失败消息」执行，所以放在方法末尾而不是 retryFailedMessages 里。
+        failStaleOrderingOrders();
+    }
+
+    /**
+     * 按失败消息逐条补单，每条最多 {@link com.amy.sunpalaceartspace.constant.SpasConstant#RESERVATION_MESSAGE_MAX_RETRY} 次。
+     */
+    private void retryFailedMessages() {
         Date today = DateUtils.toDate(LocalDate.now());
         Date tomorrow = DateUtils.toDate(LocalDate.now().plusDays(1));
 
@@ -517,11 +531,70 @@ public class SubmitReservationOrderService {
                 if (attempt >= RESERVATION_MESSAGE_MAX_RETRY) {
                     log.error("makeUpUserOrderFromMq 补单次数已用满 {}/{}，不再自动重放，需人工处理, messageId:{}, reservationOrderMqSendBO:{}",
                             attempt, RESERVATION_MESSAGE_MAX_RETRY, messageId, reservationOrderMqSendBO, e);
+                    // 两条重试通道都已走完，订单不能再停在「预约中」：
+                    // 收敛成「预约失败」，否则用户端一直显示处理中、后台也无法按状态筛出问题单。
+                    markOrderFailedIfStillProcessing(reservationOrderMqSendBO.getReservationOrderId(),
+                            reservationOrderMqSendBO.getReservationNum(), "预约失败");
                 } else {
                     log.error("makeUpUserOrderFromMq 第 {}/{} 次补单失败，下一轮继续, messageId:{}, reservationOrderMqSendBO:{}",
                             attempt, RESERVATION_MESSAGE_MAX_RETRY, messageId, reservationOrderMqSendBO, e);
                 }
             }
+        }
+    }
+
+    /**
+     * 把「预约中」的订单收敛为「预约失败」。
+     *
+     * <p>必须先拿到该单的处理锁：最后一次补单失败时，理论上不会有其它执行者，但 MQ 的末次投递
+     * 仍可能与之重叠（消息已置 FAIL 但还没消费完）。拿不到锁就跳过，交给 {@link #failStaleOrderingOrders()}
+     * 下一轮兜底，避免把「正在被处理且可能成功」的订单误标为失败。</p>
+     */
+    private void markOrderFailedIfStillProcessing(Long reservationOrderId, String reservationNum, String statusMsg) {
+        String lockName = String.format(RESERVATION_ORDER_LOCK_PREFIX, reservationOrderId);
+        AtomicBoolean changed = new AtomicBoolean(false);
+        boolean executed = spasLock.tryRun(() -> changed.set(
+                        reservationOrderService.markFailedIfOrdering(reservationOrderId, statusMsg)),
+                lockName, "markFailedIfOrdering:" + reservationNum);
+        if (!executed) {
+            log.warn("markOrderFailedIfStillProcessing 跳过: 订单正在被其它执行者处理, reservationOrderId:{}, reservationNum:{}",
+                    reservationOrderId, reservationNum);
+            return;
+        }
+        if (changed.get()) {
+            log.error("markOrderFailedIfStillProcessing 已将订单收敛为预约失败, reservationOrderId:{}, reservationNum:{}, statusMsg:{}",
+                    reservationOrderId, reservationNum, statusMsg);
+        } else {
+            // 已被改成功/取消，说明这条消息无需再收敛（正常情况下它在上一轮就该被 markSuccess 收掉）
+            log.warn("markOrderFailedIfStillProcessing 未改动: 订单已不是「预约中」, reservationOrderId:{}, reservationNum:{}",
+                    reservationOrderId, reservationNum);
+        }
+    }
+
+    /**
+     * 清扫卡在「预约中」的订单。
+     *
+     * <p>判据是「创建超过 {@link com.amy.sunpalaceartspace.constant.SpasConstant#RESERVATION_ORDER_STALE_MINUTES}
+     * 分钟仍是预约中」：MQ 重投（约 2 分钟）+ 补单 2 轮（每 3 分钟一轮）全程约 8 分钟，
+     * 30 分钟仍无终态只可能是异常（通道耗尽、消息丢失、实例宕机时未消费）。
+     * 收敛自身也走锁 + 条件更新，不会误伤正在处理的订单。</p>
+     */
+    private void failStaleOrderingOrders() {
+        Date deadline = new Date(System.currentTimeMillis() - RESERVATION_ORDER_STALE_MINUTES * 60_000L);
+        // reservation_status 是 varchar(4)，这里必须传 String：传 Integer 会让 MySQL 把列转成数字
+        // 再比较（varchar_col = 4），idx_order_del_status_verify 失效退化成全表扫。
+        String ordering = String.valueOf(ReservationOrderStatus.ORDERING.getStatus());
+        List<ReservationOrder> staleOrders = reservationOrderService.list(
+                new LambdaQueryWrapper<ReservationOrder>()
+                        .eq(ReservationOrder::getReservationStatus, ordering)
+                        .lt(ReservationOrder::getCreateTime, deadline));
+        if (staleOrders.isEmpty()) {
+            return;
+        }
+        log.warn("failStaleOrderingOrders 发现 {} 笔超过 {} 分钟仍为「预约中」的订单，开始收敛",
+                staleOrders.size(), RESERVATION_ORDER_STALE_MINUTES);
+        for (ReservationOrder order : staleOrders) {
+            markOrderFailedIfStillProcessing(order.getReservationOrderId(), order.getReservationNum(),"预约失败");
         }
     }
 }

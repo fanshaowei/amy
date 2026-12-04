@@ -157,6 +157,18 @@ public interface IReservationOrderService extends IService<ReservationOrder> {
 
     boolean updateReservationOrderStatus(Long orderId, ReservationOrderStatus status, String statusMsg);
 
+    /**
+     * 把「预约中」的订单收敛为「预约失败」——条件更新，只有当前状态仍是「预约中」才会被改。
+     *
+     * <p>用于重试通道（MQ 重投 + 定时补单）全部耗尽后的终态收敛。必须用条件更新：
+     * 若订单已被另一个执行者改成「待核销」，这里不能把它覆盖成失败。</p>
+     *
+     * @param reservationOrderId 订单ID
+     * @param statusMsg          失败原因（写回 status_msg）
+     * @return true=本次确实改成了失败；false=订单已不是「预约中」，未改动
+     */
+    boolean markFailedIfOrdering(Long reservationOrderId, String statusMsg);
+
     boolean verifyReservationOrder(Long reservationOrderId, ReservationUser user);
 
     /**
