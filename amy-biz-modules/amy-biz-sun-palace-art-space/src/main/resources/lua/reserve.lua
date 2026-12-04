@@ -7,6 +7,11 @@ local reservationNum = ARGV[1]
 local reservationUserCount = tonumber(ARGV[2])
 local expireSeconds = ARGV[3]
 
+-- 兜底：人数非法（nil / 0 / 负数）时按 1 人处理，避免出现「不扣库存」或「反向加库存」
+if reservationUserCount == nil or reservationUserCount < 1 then
+    reservationUserCount = 1
+end
+
 
 -- 用户是否已经预约
 local oldReservationId = redis.call('GET', userKey)
@@ -22,19 +27,16 @@ end
 
 stock = tonumber(stock)
 
--- 没有预约资格
-if stock <= 0 then
-    return 0
-end
-
+-- 名额不足（含库存为 0）：剩余不足以覆盖本次总人数
 if stock < reservationUserCount then
     return 0
 end
 
--- 扣减资格
+-- 扣减资格：按「预约人 + 随行」的总人数扣，不能按订单条数扣
 redis.call(
-    'DECR',
-    stockKey
+    'DECRBY',
+    stockKey,
+    reservationUserCount
 )
 
 -- 写入用户预约记录
