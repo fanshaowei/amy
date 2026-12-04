@@ -397,10 +397,10 @@ export default function OrderPage() {
     }];
 
     const statItems: StatFilterItem[] = [
-        // 预约人数是人数维度（预约人 + 随行），不是订单状态，故为不可点击的纯统计卡
+        // 成功预约人数是人数维度（预约人 + 随行），不是订单状态，故为不可点击的纯统计卡
         {
             key: '__users__',
-            label: '预约人数',
+            label: '成功预约人数',
             value: totalUserCount,
             sub: '人',
             icon: <TeamOutlined/>,
