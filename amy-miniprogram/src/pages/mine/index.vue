@@ -3,7 +3,6 @@ import PageHero from '@/components/PageHero.vue'
 import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useUserStore } from '@/stores/user'
-import { useThemeStore } from '@/stores/theme'
 import { maskTel } from '@/utils'
 import { openLogin, backHomeIfLoginAbandoned } from '@/utils/authGuard'
 import AppIcon from '@/components/AppIcon.vue'
@@ -95,9 +94,6 @@ function onClearCache() {
 }
 
 onShow(async () => {
-  // tabBar 页面显示时顺带刷新主题（内部有节流），App.onLaunch 时 tabBar 未就绪的问题由 applyNative 覆盖
-  useThemeStore().refresh()
-  useThemeStore().applyNative()
   // 从登录页放弃授权返回 → 统一回首页（本页保持游客可见，作为主动登录入口）
   if (backHomeIfLoginAbandoned()) return
   if (!userStore.loggedIn) return

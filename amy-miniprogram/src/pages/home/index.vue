@@ -6,7 +6,6 @@ import { getActivities } from '@/api/activity'
 import { getNextDayReservations } from '@/api/reserve'
 import { getNotices } from '@/api/notice'
 import { useUserStore } from '@/stores/user'
-import { useThemeStore } from '@/stores/theme'
 import { maskName } from '@/utils'
 import { showError } from '@/utils/request'
 import { clearLoginPending, LOGIN_URL } from '@/utils/authGuard'
@@ -171,9 +170,6 @@ function goProfile() {
 }
 
 onShow(() => {
-  // tabBar 页面显示时顺带刷新主题（内部有节流），App.onLaunch 时 tabBar 未就绪的问题由 applyNative 覆盖
-  useThemeStore().refresh()
-  useThemeStore().applyNative()
   // 回到首页时清掉「待授权」标记：用户从任意入口放弃登录后都收敛到首页，
   // 下一次进入需登录的子页面才会重新拉起登录页
   clearLoginPending()

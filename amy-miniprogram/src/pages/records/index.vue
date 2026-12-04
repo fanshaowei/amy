@@ -4,7 +4,6 @@ import { ref } from 'vue'
 import { onShow, onPullDownRefresh } from '@dcloudio/uni-app'
 import type { ReserveRecord } from '@/types'
 import { useUserStore } from '@/stores/user'
-import { useThemeStore } from '@/stores/theme'
 import { useReserveStore } from '@/stores/reserve'
 import { showError } from '@/utils/request'
 import { requireLogin } from '@/utils/authGuard'
@@ -35,9 +34,6 @@ function onCardClick(orderNum: string) {
 }
 
 onShow(() => {
-  // tabBar 页面显示时顺带刷新主题（内部有节流），App.onLaunch 时 tabBar 未就绪的问题由 applyNative 覆盖
-  useThemeStore().refresh()
-  useThemeStore().applyNative()
   // 未登录 → 跳授权登录页；从登录页放弃授权返回 → 统一回首页
   if (!requireLogin()) return
   load()

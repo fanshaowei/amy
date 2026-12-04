@@ -1,23 +1,7 @@
 <script setup lang="ts">
-import { onLaunch, onShow, onHide } from '@dcloudio/uni-app'
+import { onLaunch, onShow } from '@dcloudio/uni-app'
 import { useUserStore } from '@/stores/user'
-import { useThemeStore, AUTO_REFRESH_MS } from '@/stores/theme'
-
-/** 前台主题轮询定时器；后台时停掉，避免空耗流量与电量 */
-let themeTimer: ReturnType<typeof setInterval> | null = null
-
-function startThemePolling() {
-  if (themeTimer) return
-  themeTimer = setInterval(() => {
-    useThemeStore().refresh(true)
-  }, AUTO_REFRESH_MS)
-}
-
-function stopThemePolling() {
-  if (!themeTimer) return
-  clearInterval(themeTimer)
-  themeTimer = null
-}
+import { useThemeStore } from '@/stores/theme'
 
 onLaunch(() => {
   // 启动时恢复登录态
@@ -25,7 +9,6 @@ onLaunch(() => {
   userStore.restore()
   // 主题先用本地缓存恢复、再异步拉取后台配置（独立键 spas.mini.style）
   useThemeStore().load()
-  startThemePolling()
   console.log('App Launch')
 })
 
@@ -33,13 +16,9 @@ onShow(() => {
   // 从后台回到前台时重新对齐 storage：开发者工具/系统直接清空数据缓存时，
   // 内存里的 token 会与实际登录态不一致，导致「看似已登录，进子页面又跳登录」。
   useUserStore().restore()
-  // 从后台回来立刻刷新主题，不必等下一个轮询周期
+  // 从后台回来拉一次配置（内部按 MIN_REFRESH_INTERVAL_MS 节流，快速切出不重复请求）。
+  // 不再做定时轮询：主题是低频配置，用户下次进入小程序时拿到最新值即可。
   useThemeStore().refresh()
-  startThemePolling()
-})
-
-onHide(() => {
-  stopThemePolling()
 })
 </script>
 

@@ -1,9 +1,10 @@
 /**
- * 小程序主题状态（运行时动态刷新）
+ * 小程序主题状态
  *
- * 启动时先用本地缓存恢复（避免首屏白屏/闪色），随后由 App.vue 的定时器
- * 每 AUTO_REFRESH_MS 自动拉取一次配置；从后台切回前台也会立即刷新。
- * 后台改色后最多一个轮询周期生效，无需重新编译小程序。
+ * 启动时先用本地缓存恢复（避免首屏白屏/闪色），再拉取一次后台配置；
+ * 从后台切回前台时按 MIN_REFRESH_INTERVAL_MS 节流拉取。
+ * **不做定时轮询**：主题是低频配置，没必要为了「后台改色即时生效」让每个用户
+ * 每分钟发 3 个请求；用户下次进入小程序时自然会拿到最新值。
  *
  * 每个页面根节点通过全局混入的 themeStyle 绑定 CSS 变量，组件里的
  * 主按钮/渐变会随之变化；原生导航栏与 tabBar 走微信原生 API 同步。
@@ -14,15 +15,18 @@ import { DEFAULT_MINI_THEME, getMiniAppTheme, normalizeTheme, type MiniAppTheme 
 import { cardCssVars, nativeTheme, toNativeHex } from '@/utils/theme'
 
 const STORAGE_KEY = 'spas_mini_theme'
-/** 前台自动刷新间隔：配置变更后最多等这么久生效 */
-export const AUTO_REFRESH_MS = 20_000
+/**
+ * 两次「主动拉取」之间的最小间隔（仅防抖，不是轮询周期）。
+ * 用户快速切出再切回小程序时不必重复请求；超过这个间隔回到前台则拉取最新配置。
+ */
+export const MIN_REFRESH_INTERVAL_MS = 5 * 60_000
 
 export const useThemeStore = defineStore('theme', {
     state: () => ({
         ...DEFAULT_MINI_THEME,
         /** 上次发起拉取的时间（节流用，不持久化） */
         lastFetchAt: 0,
-        /** 防止轮询与 onShow 并发重复请求 */
+        /** 防止 onLaunch 与 onShow 并发重复请求 */
         fetching: false,
     }),
 
@@ -56,11 +60,11 @@ export const useThemeStore = defineStore('theme', {
 
         /**
          * 拉取最新配置并在变化时应用。
-         * @param force true=忽略节流（启动 / 从后台回来 / 定时轮询）
+         * @param force true=忽略节流（启动时必拉一次）
          */
         async refresh(force = false) {
             if (this.fetching) return
-            if (!force && Date.now() - this.lastFetchAt < AUTO_REFRESH_MS) return
+            if (!force && Date.now() - this.lastFetchAt < MIN_REFRESH_INTERVAL_MS) return
             this.fetching = true
             this.lastFetchAt = Date.now()
             try {
