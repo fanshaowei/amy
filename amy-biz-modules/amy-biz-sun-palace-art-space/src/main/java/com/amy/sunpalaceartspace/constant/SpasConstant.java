@@ -60,6 +60,12 @@ public class SpasConstant {
     // 由定时任务收敛为「预约失败」，避免订单永久卡在预约中、用户端一直显示处理中。
     public static final int RESERVATION_ORDER_STALE_MINUTES = 30;
 
+    /**
+     * 时段时长兜底值（秒）：项目未配置 reservation_interval_second 时按 30 分钟计。
+     * 用于「时段是否已结束」的判定（订单过期、库存过期），与放号生成时段的口径保持一致。
+     */
+    public static final int RESERVATION_DEFAULT_INTERVAL_SECOND = 1800;
+
     /********** mq相关 ***********/
     public static final String MQ_TOPIC = "amy_message_spas_mq_topic";
     public static final String MQ_TAG = "amy_message_spas_mq_tag";

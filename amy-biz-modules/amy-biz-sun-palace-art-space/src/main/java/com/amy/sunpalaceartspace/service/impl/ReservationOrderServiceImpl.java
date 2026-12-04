@@ -38,9 +38,12 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
+import static com.amy.sunpalaceartspace.constant.SpasConstant.RESERVATION_DEFAULT_INTERVAL_SECOND;
 import static com.amy.sunpalaceartspace.constant.SpasConstant.RESERVATION_ORDER_VERIFY_CODE;
 
 /**
@@ -388,12 +391,49 @@ public class ReservationOrderServiceImpl extends ServiceImpl<ReservationOrderMap
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void batchUpdateUnVerifyOrderToExpire() {
-        log.info("开始批量更新待核销订单为已过期状态");
-        // 扫描所有「待核销」状态的预约订单，若预约时间 < 当天 00:00:00，则更新为「已过期」
-        Date todayStart = DateUtils.parseDate(DateUtils.getDate() + " " + "00:00:00");
-        baseMapper.batchUpdateUnVerifyOrderToExpire(todayStart);
-        log.info("批量更新待核销订单为已过期状态完成");
+        // 截断到分钟：Quartz 常在整点后几秒触发（如 11:00:03），不截断会让「11:00 结束的那一段」
+        // 晚几秒才被判过期；截断后 11:00 触发即视为 11:00 整，判定与业务直觉一致
+        LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES);
+        List<Projects> projects = projectsService.list();
+        int total = 0;
+
+        for (Projects project : projects) {
+            int intervalSecond = resolveIntervalSecond(project);
+            // 时段结束 = 时段起点 + 时长，故「结束 <= now」等价于「起点 <= now - 时长」：
+            // 例 11:00 触发、时长 30 分钟 → cutoff = 10:30 → 10:30 及更早的时段全部过期，
+            // 11:00 这一段的结束时间是 11:30，仍保留为待核销
+            LocalDateTime cutoff = now.minusSeconds(intervalSecond);
+            int rows = baseMapper.batchUpdateUnVerifyOrderToExpire(project.getProjectId(), cutoff);
+            total += rows;
+            // 每个项目一条日志，便于对账「哪个项目、按什么时长、切到哪一刻、过期多少单」
+            log.info("expire unverified orders, projectId:{}, intervalSecond:{}, cutoff:{}, expired:{}",
+                    project.getProjectId(), intervalSecond, cutoff, rows);
+        }
+
+        // 兜底：项目已被软删/查不到时拿不到时段时长，退回旧口径「跨天即过期」，
+        // 避免这些订单永久停在待核销（今天 00:00 之后的仍交给主路径判定）
+        LocalDateTime dayStart = now.toLocalDate().atStartOfDay();
+        int orphan = baseMapper.batchUpdateUnVerifyOrderToExpireOrphan(dayStart);
+        total += orphan;
+
+        log.info("batchUpdateUnVerifyOrderToExpire done, now:{}, projects:{}, orphanExpired:{}, totalExpired:{}",
+                now, projects.size(), orphan, total);
+    }
+
+    /**
+     * 时段时长（秒）：取项目配置的 reservation_interval_second；
+     * 未配置/配错时按 30 分钟兜底（与放号时段生成口径一致，见 ReservationUtil#extractReservationTimes）。
+     */
+    private int resolveIntervalSecond(Projects project) {
+        Integer interval = project.getReservationIntervalSecond();
+        if (interval == null || interval <= 0) {
+            log.warn("project reservationIntervalSecond invalid, fallback to {}s, projectId:{}, value:{}",
+                    RESERVATION_DEFAULT_INTERVAL_SECOND, project.getProjectId(), interval);
+            return RESERVATION_DEFAULT_INTERVAL_SECOND;
+        }
+        return interval;
     }
 
     public String generateReservationVerifyCode(String reservationNum) {

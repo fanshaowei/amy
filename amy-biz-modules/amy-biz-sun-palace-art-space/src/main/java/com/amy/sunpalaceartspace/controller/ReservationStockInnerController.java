@@ -57,7 +57,12 @@ public class ReservationStockInnerController
         return R.ok(true);
     }
 
-
+    /**
+     * 定时任务入口：把「预约时段已结束」的待核销订单置为已过期（每 30 分钟一次）。
+     *
+     * <p>判定口径见 {@code IReservationOrderService#batchUpdateUnVerifyOrderToExpire}：
+     * 订单时段起点 + 项目时段时长 ≤ 当前时刻即过期。</p>
+     */
     @InnerAuth
     @PostMapping("/reservationOrder/batch/update/unverify/expire")
     public R<Boolean> batchUpdateUnVerifyOrderToExpire() {

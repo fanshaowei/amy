@@ -237,14 +237,48 @@
         order by r.reservation_time asc, r.project_id asc
     </select>
 
-    <update id="batchUpdateUnVerifyOrderToExpire">
-        update biz_spas_reservation_order
+    <!--
+        过期结算的公共 set 子句：只改状态字段，不动核销信息（verify_by / verify_time）
+        status_msg 与前端「已过期」文案一致，便于列表/小程序直接展示原因
+    -->
+    <sql id="expireUnVerifyOrderSet">
         set reservation_status = '2',
             status_msg = '已过期',
             update_time = now(),
             update_by = 'system'
+    </sql>
+
+    <!--
+        按项目把「时段已结束」的待核销订单置为已过期。
+
+        cutoffTime = 当前时刻（截断到分钟）- 该项目时段时长，由 Service 逐项目算好后传入；
+        reservation_time 是时段【起点】，起点 <= cutoffTime 等价于「起点 + 时长 <= 当前时刻」，
+        即该时段已结束。例：11:00 触发、时长 30 分钟 → cutoff=10:30 → 10:30 及更早的时段全部过期。
+
+        索引：reservation_status='0' + reservation_time <= ? 均为裸列条件（组合索引
+        idx_order_del_status_verify / idx_order_del_project_time），不对列套函数。
+    -->
+    <update id="batchUpdateUnVerifyOrderToExpire">
+        update biz_spas_reservation_order
+        <include refid="expireUnVerifyOrderSet"/>
         where del_flag = '0'
           and reservation_status = '0'
-          and reservation_time &lt; #{now}
+          and project_id = #{projectId}
+          and reservation_time &lt;= #{cutoffTime}
+    </update>
+
+    <!--
+        兜底：订单所属项目已被删除（软删 del_flag='1'）或库里查不到时，拿不到时段时长，
+        退回旧口径「跨天即过期」，避免这些订单永久停在待核销。
+        子查询只算「在用项目」，因此软删项目的订单会落进本兜底。
+        注意用 &lt; 今天 00:00，恰好 00:00 的订单仍交给主路径按时段时长判定。
+    -->
+    <update id="batchUpdateUnVerifyOrderToExpireOrphan">
+        update biz_spas_reservation_order
+        <include refid="expireUnVerifyOrderSet"/>
+        where del_flag = '0'
+          and reservation_status = '0'
+          and reservation_time &lt; #{dayStart}
+          and project_id not in (select project_id from biz_spas_projects where del_flag = '0')
     </update>
 </mapper>

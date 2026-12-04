@@ -12,7 +12,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.ibatis.annotations.Param;
 
-import java.util.Date;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -104,5 +104,26 @@ public interface ReservationOrderMapper extends BaseMapper<ReservationOrder> {
     List<ReservationOrderVO> selectReservationOrdersByStockScopes(
             @Param("scopes") List<ReservationOrderStockScope> scopes);
 
-    void batchUpdateUnVerifyOrderToExpire(@Param("now") Date now);
+    /**
+     * 把某项目「预约时段已结束」的待核销订单批量置为已过期（status 0 → 2）。
+     *
+     * <p>{@code cutoffTime} = 当前时刻（截断到分钟）− 该项目时段时长，由 Service 逐项目算好传入；
+     * 订单表只存时段【起点】，起点 ≤ cutoffTime 等价于「起点 + 时长 ≤ 当前时刻」，
+     * 即该时段已经结束、无法再核销。</p>
+     *
+     * @param projectId  项目ID
+     * @param cutoffTime 起点上限（含），早于等于它的时段视为已结束
+     * @return 本次实际过期的订单行数
+     */
+    int batchUpdateUnVerifyOrderToExpire(@Param("projectId") Long projectId,
+                                         @Param("cutoffTime") LocalDateTime cutoffTime);
+
+    /**
+     * 兜底口径：订单所属项目已被软删 / 库里查不到时拿不到时段时长，
+     * 退回旧规则「预约时间早于今天 00:00 的待核销订单」一律置为已过期。
+     *
+     * @param dayStart 今天 00:00:00（不含）
+     * @return 本次实际过期的订单行数
+     */
+    int batchUpdateUnVerifyOrderToExpireOrphan(@Param("dayStart") LocalDateTime dayStart);
 }

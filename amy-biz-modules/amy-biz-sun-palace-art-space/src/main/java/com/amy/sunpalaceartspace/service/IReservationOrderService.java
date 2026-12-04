@@ -190,8 +190,14 @@ public interface IReservationOrderService extends IService<ReservationOrder> {
     ReservationOrder manualGenerateOrder(ReservationOrderManualReq req);
 
     /**
-     * 更新当天之前所有「待核销」状态的预约订单为「已过期」状态。
-     * <p>用于定时任务，扫描所有「待核销」状态的
+     * 把「预约时段已结束」的「待核销」订单批量置为「已过期」，由定时任务每 30 分钟触发。
+     *
+     * <p>判定口径（按项目时段时长逐项目计算）：订单只存时段起点，
+     * 「起点 + 时段时长（reservation_interval_second）≤ 当前时刻」即视为该时段已结束、无法再核销。
+     * 例：11:00 触发、时长 30 分钟 → 10:30 这一档（10:30–11:00）及其之前的所有待核销订单都过期，
+     * 而 11:00 这一档（11:00–11:30）保留。</p>
+     *
+     * <p>幂等：只更新 reservation_status='0' 的行，重复执行 / 与核销并发都不会覆盖已核销订单。</p>
      */
     void batchUpdateUnVerifyOrderToExpire();
 

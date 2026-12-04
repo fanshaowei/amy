@@ -46,7 +46,10 @@ public class AmyBizSunPlaceArtSpaceTask {
     }
 
     /**
-     * 批量将「待核销」状态的预约订单更新为「已过期」状态。
+     * 把「预约时段已结束」的待核销订单批量置为已过期（每 30 分钟触发，整点/半点）。
+     *
+     * <p>判定在 spas 侧按项目时段时长计算（起点 + reservation_interval_second ≤ 当前时刻），
+     * 例：11:00 触发 → 10:30 这一档及其之前的待核销订单过期，11:00 这一档保留。</p>
      */
     public void batchUpdateUnVerifyOrderToExpire() {
         requireSuccess(remoteReservationStockService.batchUpdateUnVerifyOrderToExpire(SecurityConstants.INNER),
