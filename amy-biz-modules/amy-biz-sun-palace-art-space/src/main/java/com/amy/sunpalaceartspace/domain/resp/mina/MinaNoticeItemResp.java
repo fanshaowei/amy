@@ -23,6 +23,9 @@ public class MinaNoticeItemResp {
     /** 公告类型（1通知 2公告） */
     private String noticeType;
 
+    /** 封面图资源 key（未设置时为 null，小程序端负责解析展示地址） */
+    private String coverImage;
+
     /** 发布时间 */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date createTime;

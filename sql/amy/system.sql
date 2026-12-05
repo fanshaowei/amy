@@ -162,7 +162,8 @@ create table sys_notice
     create_time    datetime                null comment '创建时间',
     update_by      varchar(64) default ''  null comment '更新者',
     update_time    datetime                null comment '更新时间',
-    remark         varchar(255)            null comment '备注'
+    remark         varchar(255)            null comment '备注',
+    cover_image    varchar(500)            null comment '封面图资源key'
 )
     comment '通知公告表';
 

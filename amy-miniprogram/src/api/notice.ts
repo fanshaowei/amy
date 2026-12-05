@@ -2,7 +2,7 @@
  * 通知公告接口
  *
  * 后端：MinaAppController（公开信息，游客可见）
- *  - GET /spas/mina/app/notice/list?limit=2   公告列表（不带正文，按发布时间倒序）
+ *  - GET /spas/mina/app/notice/list?limit=2   公告列表（不带正文，含封面图，按发布时间倒序）
  *  - GET /spas/mina/app/notice/{noticeId}     公告详情（正文为 HTML 富文本）
  *
  * 数据源为后台管理的 sys_notice 表（amy-system 模块 SysNoticeController 维护），
@@ -11,7 +11,7 @@
 
 import type { NoticeDetail, NoticeItem } from '@/types'
 import { request } from '@/utils/request'
-import { resolveRichText } from '@/utils/fileUrl'
+import { resolveFileSrc, resolveRichText } from '@/utils/fileUrl'
 
 /**
  * 通知公告列表（公开接口，无需登录；静默失败由页面决定提示）
@@ -25,7 +25,10 @@ export async function getNotices(limit = 2): Promise<NoticeItem[]> {
     silent: true,
     skipAuthRedirect: true,
   })
-  return list || []
+  return (list || []).map((item) => ({
+    ...item,
+    coverImage: resolveFileSrc(item.coverImage),
+  }))
 }
 
 /**
