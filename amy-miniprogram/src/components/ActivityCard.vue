@@ -78,16 +78,23 @@ const handleBook = () => {
     <view class="activity-card__scrim"></view>
 
     <view class="activity-card__inner">
-      <view class="activity-card__top">
-        <view class="activity-card__serial">
-          <text class="activity-card__serial-title">预约详情</text>
-          <text class="activity-card__serial-en">Appointment Details</text>
+      <view class="notice anim-up--3">
+        <view class="notice__head">
+          <view class="notice__icon">
+            <AppIcon name="bell" :size="28" color="#a8791f" />
+          </view>
+          <view class="notice__titles">
+            <text class="notice__title">预约详情</text>
+            <text class="notice__en">Appointment Details</text>
+          </view>
+          <view class="notice__count activity-card__badge" :class="`badge--${remainState}`">
+            <text class="activity-card__badge-dot"></text>
+            <text>{{ remainStateLabel }}</text>
+          </view>
         </view>
-        <view class="activity-card__badge" :class="`badge--${remainState}`">
-          <text class="activity-card__badge-dot"></text>
-          <text>{{ remainStateLabel }}</text>
-        </view>
+        <view class="notice__divider"></view>
       </view>
+
 
       <view class="activity-card__main">
         <view class="activity-card__eyebrow">
@@ -400,5 +407,60 @@ const handleBook = () => {
 .activity-card--closed .activity-card__progress-fill,
 .activity-card--notopen .activity-card__progress-fill {
   background: rgba(21, 29, 51, 0.22);
+}
+/* ==================== 预约动态 ==================== */
+.notice {
+ 
+}
+.notice__head {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+.notice__icon {
+  @include art-icon-well(rgba(240, 207, 148, 0.14));
+  width: 56rpx;
+  height: 56rpx;
+  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.14);
+}
+.notice__titles {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2rpx;
+}
+.notice__title {
+  font-size: 27rpx;
+  font-weight: 700;
+  letter-spacing: 1rpx;
+  color: $art-text-strong;
+}
+.notice__en {
+  font-size: 16rpx;
+  letter-spacing: 1.6rpx;
+  color: $art-text-dim;
+}
+/* 头部右侧：日期（所有动态同一天，只在这里出现一次）+ 人数 */
+.notice__meta {
+  flex-shrink: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8rpx;
+}
+.notice__date {
+  font-size: 20rpx;
+  color: $art-text-dim;
+  font-variant-numeric: tabular-nums;
+}
+.notice__count {
+  font-size: 22rpx;
+  color: $art-status;
+  font-weight: 600;
+}
+.notice__divider {
+  margin: 20rpx 0 12rpx;
+  /* 高度走 art-hairline：1rpx 在真机会被取整成 0，开发工具却能看见。
+   * 注意不要传 $art-gradient-gold（它本身是渐变，嵌套会整条声明失效）。 */
+  @include art-hairline(#cf9f52, rgba(200, 163, 92, 0.1));
 }
 </style>
