@@ -55,9 +55,9 @@ public class ReservationOrderVO {
     @Excel(name = "电话")
     private String phone;
 
-    /** 证件类型 */
-    @Excel(name = "证件类型")
-    private String idType;
+    /** 证件类型编码（导出转成中文名） */
+    @Excel(name = "证件类型", readConverterExp = "1=身份证,2=护照,3=港澳通行证,4=台湾通行证,5=军官证")
+    private Integer idType;
 
     /** 证件号码 */
     @Excel(name = "证件号码")

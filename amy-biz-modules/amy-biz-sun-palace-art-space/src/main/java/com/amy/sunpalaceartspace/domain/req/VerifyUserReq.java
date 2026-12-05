@@ -19,7 +19,7 @@ public class VerifyUserReq {
     @NotBlank(message = "证件号码不能为空")
     private String idNum;
 
-    /** 证件类型（0身份证 1护照 2港澳台证件 3军官证） */
+    /** 证件类型编码（1身份证 2护照 3港澳通行证 4台湾通行证 5军官证，与 IdType 枚举一致） */
     @NotNull(message = "证件类型不能为空")
     private Integer idType;
 

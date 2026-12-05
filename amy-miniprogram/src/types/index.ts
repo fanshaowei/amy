@@ -50,23 +50,17 @@ export const CARD_TYPES: CardTypeOption[] = [
   { id: 5, title: '军官证', enabled: true },
 ]
 
-/** 后端 ReservationOrderReq.idType 为字符串，取 IdType 枚举名称 */
-const CARD_TYPE_ID_TYPE: Record<number, string> = {
-  1: '身份证',
-  2: '护照',
-  3: '港澳通行证',
-  4: '台湾通行证',
-  5: '军官证',
-}
-
 /** 证件类型展示文案 */
 export function cardTypeTitle(id: CardType | number): string {
   return CARD_TYPES.find((c) => c.id === id)?.title || '未知证件'
 }
 
-/** 证件类型数字 -> 后端订单 idType 字符串 */
-export function cardTypeToIdType(id: CardType | number): string {
-  return CARD_TYPE_ID_TYPE[id] || CARD_TYPE_ID_TYPE[1]
+/**
+ * 证件类型 -> 后端订单 idType 编码（1~5，与后端 IdType 枚举一致）。
+ * 未知值兜底为身份证，避免后端校验失败阻塞下单。
+ */
+export function cardTypeToIdType(id: CardType | number): CardType {
+  return CARD_TYPES.some((c) => c.id === id) ? (id as CardType) : 1
 }
 
 /**
@@ -199,8 +193,8 @@ export interface ReserveRecord {
   name: string
   /** 预约人手机号 */
   phone: string
-  /** 证件类型（后端为字符串，如「身份证」） */
-  idType: string
+  /** 证件类型编码（1身份证 2护照 3港澳通行证 4台湾通行证 5军官证） */
+  idType: number
   idNum: string
   /** 预约人数（含本人） */
   guestsNum: number

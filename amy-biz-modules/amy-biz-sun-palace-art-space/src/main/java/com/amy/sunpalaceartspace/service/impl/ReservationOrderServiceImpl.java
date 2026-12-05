@@ -381,8 +381,8 @@ public class ReservationOrderServiceImpl extends ServiceImpl<ReservationOrderMap
         if(idType.equals(IdType.ID_CARD)) {
             aliIdCheckUtil.checkUserIdentify(req.getName(), req.getIdNum());
         }
-        // 与小程序端一致：证件类型统一以中文名入库
-        req.setIdType(idType.getName());
+        // 与小程序端一致：证件类型统一以数字编码入库（1~5，见 IdType）
+        req.setIdType(idType.getType());
 
         ReservationOrderReq orderReq = new ReservationOrderReq();
         BeanUtils.copyProperties(req, orderReq);

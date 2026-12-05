@@ -28,7 +28,7 @@ import PageHero from '@/components/PageHero';
 import {PermissionButton} from '@/components/PermissionButton';
 import {downloadFile} from '@/utils/download';
 import {pruneQueryParams} from '@/utils/exportParams';
-import {cancelOrder, deleteOrders, getOrderSourceName, getOrderStatusName, getReservationUserCount, isWaitVerifyOrder, listOrders} from '@/services/sunpalaceartspace/order';
+import {cancelOrder, deleteOrders, getIdTypeName, getOrderSourceName, getOrderStatusName, getReservationUserCount, isWaitVerifyOrder, listOrders} from '@/services/sunpalaceartspace/order';
 import type {CompUser, ReservationOrderRecord} from '@/services/sunpalaceartspace/order';
 import {ManualOrderModal} from './ManualOrderModal';
 import {OrderQrcodeModal} from './OrderQrcodeModal';
@@ -215,7 +215,7 @@ export default function OrderPage() {
             key: 'self',
             name: row.name,
             phone: row.phone,
-            idType: row.idType,
+            idType: getIdTypeName(row.idType),
             idNum: row.idNum,
             self: true
         }, ...parseCompUsers(row.compUsers).map((u, i) => ({
@@ -318,7 +318,7 @@ export default function OrderPage() {
         search: false,
         width: 160,
         render: (_, row) => <div className={styles.cellStack}>
-            <span>{row.idType || '证件类型未知'}</span>
+            <span>{getIdTypeName(row.idType) || '证件类型未知'}</span>
             <span className={styles.cellSub}>{row.idNum || '未填写证件号'}</span>
         </div>
     }, {

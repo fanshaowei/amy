@@ -72,11 +72,10 @@ public class ReservationOrder extends BaseEntity {
     @Size(min = 0, max = 11, message = "联系电话长度不能超过11个字符")
     private String phone;
 
-    /** {@link com.amy.sunpalaceartspace.enums.IdType }证件类型（身份证、护照等） */
-    @Excel(name = "证件类型")
-    @NotBlank(message = "证件类型不能为空")
-    @Size(min = 0, max = 20, message = "证件类型长度不能超过20个字符")
-    private String idType;
+    /** {@link com.amy.sunpalaceartspace.enums.IdType }证件类型编码（1身份证 2护照 3港澳通行证 4台湾通行证 5军官证） */
+    @Excel(name = "证件类型", readConverterExp = "1=身份证,2=护照,3=港澳通行证,4=台湾通行证,5=军官证")
+    @NotNull(message = "证件类型不能为空")
+    private Integer idType;
 
     /** 证件号码 */
     @Excel(name = "证件号码")
