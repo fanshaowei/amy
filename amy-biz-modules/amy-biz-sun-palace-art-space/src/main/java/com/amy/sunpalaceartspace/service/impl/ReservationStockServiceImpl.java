@@ -69,6 +69,18 @@ public class ReservationStockServiceImpl extends ServiceImpl<ReservationStockMap
     }
 
     @Override
+    public ReservationStock selectLatestStock(Long projectId, Date minDate) {
+        LambdaQueryWrapper<ReservationStock> wrapper = new LambdaQueryWrapper<>();
+        // projectId 为空表示不限项目；裸列 + 时间下界，走 idx_reservation_time，不在列上套函数。
+        // 倒序 + LIMIT 1 = 直接由索引拿到「最近放号的最后一段」，不需要把一条条库存捞回内存再比较。
+        wrapper.eq(projectId != null, ReservationStock::getProjectId, projectId)
+                .ge(ReservationStock::getReservationTime, minDate)
+                .orderByDesc(ReservationStock::getReservationTime)
+                .last("LIMIT 1");
+        return getOne(wrapper);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean incrementReservedCount(Long projectId, Date reservationTime, int reservationUserCount) {
         return baseMapper.incrementReservedCount(projectId, reservationTime, DateUtils.getNowDate(), reservationUserCount) > 0;

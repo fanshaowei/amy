@@ -621,52 +621,48 @@ public class MinaAppService {
     }
 
     /**
-     * 小程序端「预约动态」：返回<b>当前有生效放号库存</b>的项目，在这些放号日期下的预约订单。
+     * 小程序端「预约动态」：展示<b>最近放号那天</b>的预约订单。
      * <ol>
-     *   <li>查 {@code biz_spas_reservation_stock} 中 status=1（正常可预约）的库存行；
-     *       MP 的 @TableLogic 会自动排除软删行；</li>
-     *   <li>一行生效库存都没有 → 直接返回空列表，不再去查订单表；</li>
-     *   <li>取库存行的 {@code reservation_time}，按「项目 + 自然日」去重，生成左闭右开的日期区间；</li>
-     *   <li>用这些区间去 {@code biz_spas_reservation_order} 匹配<b>同项目、同日期</b>的订单。</li>
+     *   <li>一条 SQL 取 {@code biz_spas_reservation_stock} 中 {@code reservation_time >= 今天 00:00}
+     *       且<b>最晚</b>的那一条库存行（{@code order by reservation_time desc limit 1}，不筛 status）。
+     *       库存行是按批次逐日放号的，所以这一行就代表「最近一次放号的那一天」：
+     *       12:00 之前是今天最后一段，12:00 释放明天名额后是明天最后一段；</li>
+     *   <li>库存行是「时段」粒度，而订单要按整天展示，所以取该行所在自然日的
+     *       {@code [当天 00:00, 次日 00:00)} 作为订单查询区间；</li>
+     *   <li>用「项目 + 该日期」去 {@code biz_spas_reservation_order} 匹配订单——只有这一天，
+     *       不会把前一天（今天）的订单一起带出来；该天还没人约就返回空列表，属正常。</li>
      * </ol>
      *
      * <p>随行人也作为一条独立记录返回（与预约人同一预约时间），手机号同样脱敏；
      * 顺序为「预约人 → 该订单随行人」，再进入下一笔订单。</p>
      *
-     * @param projectId 预留的项目过滤条件，前端当前不传；null 表示取所有有生效库存的项目
+     * @param projectId 预留的项目过滤条件，前端当前不传；null 表示不限项目（此时以最新一条库存行所属项目为准）
      * @return 预约记录列表（姓名、脱敏手机号、预约时间），按预约时间、项目ID升序
      */
     public List<NextDayReservationOrderResp> getNextDayReservationOrder(Long projectId) {
-        List<ReservationStock> stocks = reservationStockService
-                .selectAllByStatus(ReservationStockStatus.AVAILABLE);
-        if (stocks == null || stocks.isEmpty()) {
-            return List.of();
-        }
-
         ZoneId zone = ZoneId.systemDefault();
-        // 同一项目同一天会有多个时段，用 Set 去重，避免生成重复的日期区间
-        Set<ReservationOrderStockScope> scopes = new LinkedHashSet<>();
-        for (ReservationStock stock : stocks) {
-            if (stock.getProjectId() == null || stock.getReservationTime() == null) {
-                continue;
-            }
-            // 预留过滤能力：不传 projectId 时不做任何项目限制
-            if (projectId != null && !projectId.equals(stock.getProjectId())) {
-                continue;
-            }
-            LocalDate day = stock.getReservationTime().toInstant().atZone(zone).toLocalDate();
-            scopes.add(ReservationOrderStockScope.builder()
-                    .projectId(stock.getProjectId())
-                    .startTime(Date.from(day.atStartOfDay(zone).toInstant()))
-                    .endTime(Date.from(day.plusDays(1).atStartOfDay(zone).toInstant()))
-                    .build());
-        }
-        if (scopes.isEmpty()) {
+        Date todayStart = Date.from(LocalDate.now(zone).atStartOfDay(zone).toInstant());
+
+        // 一条 SQL 取「最近放号的那一天」的最后一条库存行（不筛 status、不捞全量回内存比较）：
+        //   12:00 之前 = 今天最后一段；12:00 释放明天名额后 = 明天最后一段；
+        //   11:30~12:00 今天已关、明天还没放的窗口里，最晚的仍然是今天的行，不会空窗。
+        ReservationStock latestStock = reservationStockService.selectLatestStock(projectId, todayStart);
+        if (latestStock == null || latestStock.getReservationTime() == null || latestStock.getProjectId() == null) {
             return List.of();
         }
 
-        List<ReservationOrderVO> orders = reservationOrderService
-                .selectReservationOrdersByStockScopes(new ArrayList<>(scopes));
+        // 库存行是「时段」粒度（一天多个 30 分钟段），而订单要按整天返回，
+        // 所以取最新一行所在的那一天，作为订单查询的日期区间（左闭右开）。
+        LocalDate targetDay = toLocalDate(latestStock.getReservationTime(), zone);
+        ReservationOrderStockScope scope = ReservationOrderStockScope.builder()
+                .projectId(latestStock.getProjectId())
+                .startTime(Date.from(targetDay.atStartOfDay(zone).toInstant()))
+                .endTime(Date.from(targetDay.plusDays(1).atStartOfDay(zone).toInstant()))
+                .build();
+        log.info("getNextDayReservationOrder targetDay:{}, projectId:{}, latestStockTime:{}",
+                targetDay, latestStock.getProjectId(), latestStock.getReservationTime());
+
+        List<ReservationOrderVO> orders = reservationOrderService.selectReservationOrdersByStockScopes(List.of(scope));
         return orders.stream().flatMap(vo -> {
             NextDayReservationOrderResp main = new NextDayReservationOrderResp();
             BeanUtils.copyProperties(vo, main);
@@ -697,6 +693,11 @@ public class MinaAppService {
             }
             return records.stream();
         }).toList();
+    }
+
+    /** DATETIME 列 → 本地日期；null 安全，供「按自然日」分组/取日使用 */
+    private static LocalDate toLocalDate(Date time, ZoneId zone) {
+        return time == null ? null : time.toInstant().atZone(zone).toLocalDate();
     }
 
     /** 解析单条随行人 JSON；历史脏数据返回 null 跳过，不影响其它记录展示。日志不打印原始 JSON 避免泄露证件号 */

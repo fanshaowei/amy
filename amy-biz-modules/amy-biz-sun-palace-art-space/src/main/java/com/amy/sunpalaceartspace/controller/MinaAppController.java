@@ -292,11 +292,13 @@ public class MinaAppController extends BaseController {
     /**
      * 小程序「预约动态」实时数据看板。
      *
-     * <p>不再固定取「第二天」：先查 biz_spas_reservation_stock 中 status=1 的生效放号库存，
-     * 取这些库存的 reservation_time，按「项目 + 日期」匹配 biz_spas_reservation_order 的订单；
-     * 没有任何生效库存时返回空列表。</p>
+     * <p>不固定取「第二天」：先从 {@code biz_spas_reservation_stock} 取今天及以后<b>最新的一条</b>库存行
+     * （不筛状态，{@code order by reservation_time desc limit 1}），它的日期就是「最近一次已放号的那天」——
+     * 12:00 之前是今天，12:00 释放明天名额后变成明天；再用「项目 + 该日期」匹配
+     * {@code biz_spas_reservation_order} 的订单，<b>只返回这一天</b>；
+     * 该日期还没有预约记录时返回空列表（明天刚放号即属此情况）。</p>
      *
-     * @param projectId 预留的项目过滤（非必填，前端当前不传；不传 = 所有项目）
+     * @param projectId 预留的项目过滤（非必填，前端当前不传）
      * @return 预约订单列表
      */
     @GetMapping("/reservation/next/day/order")

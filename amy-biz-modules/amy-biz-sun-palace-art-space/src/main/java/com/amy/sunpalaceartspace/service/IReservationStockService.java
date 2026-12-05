@@ -44,6 +44,22 @@ public interface IReservationStockService extends IService<ReservationStock> {
     List<ReservationStock> selectStockByIdAndTimeGe(Long projectId, Date minDate);
 
     /**
+     * 查询「某时刻及以后」<b>最晚的一条</b>时段库存，<b>不区分状态</b>。
+     *
+     * <p>用于小程序「预约动态」：只要某天的库存行存在，就说明这天的号已经放出来了，
+     * 即便该天的时段已经全部过期（status=0/2）也要能查到，避免 11:30~12:00 这段
+     * 「今天已关、明天未放」的空窗期什么都展示不出来。</p>
+     *
+     * <p>按 {@code reservation_time} 倒序取第一条：12:00 之前是最晚的那一行（今天最后一段），
+     * 12:00 释放明天名额后自然切到明天的最后一段。</p>
+     *
+     * @param projectId 项目ID；传 null 表示不限项目
+     * @param minDate   时间下界（含）
+     * @return 最新的一条库存行；没有则返回 null
+     */
+    ReservationStock selectLatestStock(Long projectId, Date minDate);
+
+    /**
      * 预约成功后累加已预约数（用于库存统计：可用 = 已放号 - 已预约）
      *
      * @param projectId       项目ID
