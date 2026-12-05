@@ -93,11 +93,13 @@ const remainStateLabel = computed(() => {
             </view>
             <text class="stats__deadline">预约截止 {{ hmsToHm(activity.cutOffTime) }}</text>
           </view>
+          <!-- 已约满 / 当天已截止时按钮仍可点：进详情页看当天各时段的不可预约状态，
+               不再用「点不动」来拦截，拦截交给下单前的后端校验 -->
           <view
             class="activity-card__btn"
             :style="goldButtonStyle"
-            :class="{ 'activity-card__btn--disabled': remainState === 'soldout' }"
-            @tap="remainState !== 'soldout' && emit('book', activity.projectId)"
+            :class="{ 'activity-card__btn--muted': remainState === 'soldout' }"
+            @tap="emit('book', activity.projectId)"
           >
             <text>{{ remainState === 'soldout' ? '已约满' : '立即预约' }}</text>
           </view>
@@ -324,11 +326,16 @@ const remainStateLabel = computed(() => {
   box-shadow: 0 8rpx 20rpx var(--spas-card-shadow, rgba(46, 125, 99, 0.18)),
     inset 0 1rpx 0 rgba(255, 255, 255, 0.5);
 }
-/* 内联 style 优先级高于类，停用态必须用 !important 才盖得住渐变 */
-.activity-card__btn--disabled {
+/* 灰底只是「号源没了 / 当天已截止」的状态提示，按钮本身仍可点击进详情看时段，
+   所以这里只改配色不改交互（点击态用 active 给一点按下反馈）。 */
+.activity-card__btn--muted {
   background: rgba(21, 29, 51, 0.08) !important;
   color: rgba(21, 29, 51, 0.4) !important;
   box-shadow: none;
+}
+.activity-card__btn:active {
+  transform: scale(0.97);
+  opacity: 0.9;
 }
 
 /* ---------- 底部号源进度 ---------- */
