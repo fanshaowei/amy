@@ -36,7 +36,6 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
@@ -98,14 +97,23 @@ public class SubmitReservationOrderService {
     private void reservationPreCheck(SubmitReservationReq req, ReservationUser user) {
         Date reservationTime = req.getReservationTime();
 
-        // 时段已经开始就不能再约：与定时任务 expirePassedStock 同一口径（截断到分钟），
-        // 这样 10:00:03 提交时 10:00-10:30 这一段仍可约，而 09:00/09:30 两段已经拒绝。
-        // 放在库存判断之前，避免已过期时段被 Redis 里的残留余量误判成「预约已满」。
+        // 验证项目是否存在（提前到最前面：下面的「时段是否已结束」要用项目配置的时段时长）
+        Projects project = projectsService.selectProjectById(req.getProjectId());
+        if(project == null) {
+            throw new ServiceException("预约项目不存在，无法进行预约");
+        }
+
+        // 校验当前时间是不是在预约时段内：
+        // 09:30-10:00 这一段，09:55 提交时用户仍在时段内，应当放行；10:00 起才拒绝。
+        // 与库存过期定时任务 expirePassedStock 同一口径（它在 10:00 那一轮才删掉 09:30 段的 Redis 库存键），
+        // 时段结束时间 = 起点 + projects.reservation_interval_second，时长换算放在 Java 侧
         LocalDateTime slotStart = LocalDateTime.ofInstant(reservationTime.toInstant(), ZoneId.systemDefault());
-        LocalDateTime nowMinute = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES);
-        if (slotStart.isBefore(nowMinute)) {
-            log.warn("reservationPreCheck reject: 时段已开始, userId:{}, projectId:{}, slot:{}, now:{}",
-                    user.getReservationUserId(), req.getProjectId(), slotStart, nowMinute);
+        LocalDateTime now = LocalDateTime.now();
+        int intervalSecond = resolveSlotIntervalSecond(project);
+        LocalDateTime slotEnd = slotStart.plusSeconds(intervalSecond);
+        if (!now.isBefore(slotEnd)) {
+            log.warn("reservationPreCheck reject: 时段已结束, userId:{}, projectId:{}, slot:{}~{}, now:{}, intervalSecond:{}",
+                    user.getReservationUserId(), req.getProjectId(), slotStart, slotEnd, now, intervalSecond);
             throw new ServiceException("该时段预约时间已过，请选择之后的时间段");
         }
 
@@ -127,12 +135,6 @@ public class SubmitReservationOrderService {
         boolean userExists = reservationUserService.checkUserExistById(user.getReservationUserId());
         if(!userExists) {
             throw new ServiceException("预约会员不存在，请先注册");
-        }
-
-        // 验证项目是否存在
-        Projects project = projectsService.selectProjectById(req.getProjectId());
-        if(project == null) {
-            throw new ServiceException("预约项目不存在，无法进行预约");
         }
 
         // 项目是否在该日期该时段开放预约（配置了「不可预约」的时段直接拒绝）
@@ -170,6 +172,21 @@ public class SubmitReservationOrderService {
 
         // 预约频次校验（微信号维度）：默认1月最多2次、取消满2次当月禁约、3天内不可重复预约
         validateReservationFrequency(project, user.getReservationUserId(), req.getIdNum());
+    }
+
+    /**
+     * 时段时长（秒）：取项目配置的 reservation_interval_second；
+     * 未配置 / 配错（null 或 ≤0）时按 30 分钟兜底，与放号（ReservationUtil#extractReservationTimes）、
+     * 库存过期（expirePassedStock）、订单过期三处口径保持一致。
+     */
+    private int resolveSlotIntervalSecond(Projects project) {
+        Integer interval = project.getReservationIntervalSecond();
+        if (interval == null || interval <= 0) {
+            log.warn("project reservationIntervalSecond invalid, fallback to {}s, projectId:{}, value:{}",
+                    RESERVATION_DEFAULT_INTERVAL_SECOND, project.getProjectId(), interval);
+            return RESERVATION_DEFAULT_INTERVAL_SECOND;
+        }
+        return interval;
     }
 
     /**
