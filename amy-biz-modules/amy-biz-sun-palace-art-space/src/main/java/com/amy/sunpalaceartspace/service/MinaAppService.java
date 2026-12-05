@@ -32,6 +32,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
@@ -110,7 +111,23 @@ public class MinaAppService {
                         reservationEndTime = DateUtils.parseDateToStr(DateUtils.HH_MM_SS, firstStockEntry.getValue().getLast().getReservationTime());
                     }
 
-                    Integer reservationStatus = calculateReservationStatus(totalReservationCount, reservationCount);
+                    // 展示的还是今天、但已过当天预约截止时间（cut_off_time，本库 11:30）：
+                    // 此时余号是 0 并不代表「号被约完了」，而是当天时段已全部不可预约。
+                    // 报 FILLED(3) 会让小程序写「已约满」，与事实不符，改报 CLOSED(4)。
+                    // 12:00 之后 visibleStocks 里已经是明天的行，visibleDayIsToday=false，不受影响。
+                    boolean visibleDayIsToday = !stocksGroupByDate.isEmpty()
+                            && todayKey.equals(stocksGroupByDate.firstKey());
+                    boolean todayCutOffPassed = visibleDayIsToday && isPastCutOff(now, project.getCutOffTime(), project.getProjectId());
+                    Integer reservationStatus;
+                    if (visibleStocks.isEmpty()) {
+                        // 12:00 之后当天已下线、而第二天的库存行还没被放号任务创建：
+                        // 一个号都还没放，不能报「已约满」，报「尚未放号」。
+                        reservationStatus = ReservationStatusEnum.NOT_OPEN.getValue();
+                    } else if (todayCutOffPassed) {
+                        reservationStatus = ReservationStatusEnum.CLOSED.getValue();
+                    } else {
+                        reservationStatus = calculateReservationStatus(totalReservationCount, reservationCount);
+                    }
 
                     MinaHomePageProjectResp resp = MinaHomePageProjectResp.builder()
                             .projectId(project.getProjectId())
@@ -228,6 +245,23 @@ public class MinaAppService {
     /** 是否已过「当天预约信息下线时刻」（12:00，含正点） */
     private static boolean isPastTodayHideTime(LocalTime now) {
         return !now.isBefore(TODAY_HIDE_TIME);
+    }
+
+    /**
+     * 是否已过项目「当天预约截止时间」（cut_off_time，形如 "11:30:00"，含正点）。
+     * 未配置或格式非法时按 12:00 兜底并 warn —— 与当天信息下线时刻保持一致。
+     */
+    private boolean isPastCutOff(LocalTime now, String cutOffTime, Long projectId) {
+        if (cutOffTime == null || cutOffTime.isBlank()) {
+            return !now.isBefore(TODAY_HIDE_TIME);
+        }
+        try {
+            return !now.isBefore(LocalTime.parse(cutOffTime));
+        } catch (DateTimeParseException e) {
+            log.warn("invalid cut_off_time on homepage, fallback to noon: projectId:{}, cutOffTime:{}",
+                    projectId, cutOffTime);
+            return !now.isBefore(TODAY_HIDE_TIME);
+        }
     }
 
     /**

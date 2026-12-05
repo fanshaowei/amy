@@ -31,18 +31,43 @@ const bookedPercent = computed(() => {
   return Math.round((bookedNum.value / totalNum.value) * 100)
 })
 
-/** 号源状态由后端判定：1充足 2紧张 3已满 */
-const remainState = computed<'plenty' | 'tight' | 'soldout'>(() => {
+/**
+ * 号源状态由后端判定：1充足 2紧张 3已满 4当天已截止 5尚未放号（4/5 都不是「号被约完」）
+ */
+const remainState = computed<'plenty' | 'tight' | 'soldout' | 'closed' | 'notopen'>(() => {
+  // 4/5 要放在最前面：这两种状态余号也都是 0，不能落到「已约满」的口径里
+  if (props.activity.reservationStatus === 5) return 'notopen'
+  if (props.activity.reservationStatus === 4) return 'closed'
   if (props.activity.reservationStatus === 3 || remainNum.value <= 0) return 'soldout'
   if (props.activity.reservationStatus === 2) return 'tight'
   return 'plenty'
 })
 
 const remainStateLabel = computed(() => {
+  if (remainState.value === 'notopen') return '尚未放号'
+  if (remainState.value === 'closed') return '预约已截止'
   if (remainState.value === 'soldout') return '已约满'
   if (remainState.value === 'tight') return '号源紧张'
   return '充足号源'
 })
+
+/**
+ * 尚未放号时详情接口没有任何时段，点进去是空白页，按钮不给点；
+ * 已截止/已约满仍可进详情看当天的时段状态。
+ */
+const canOpenDetail = computed(() => remainState.value !== 'notopen')
+
+const actionLabel = computed(() => {
+  if (remainState.value === 'notopen') return '尚未放号'
+  if (remainState.value === 'closed') return '查看时段'
+  if (remainState.value === 'soldout') return '已约满'
+  return '立即预约'
+})
+
+const handleBook = () => {
+  if (!canOpenDetail.value) return
+  emit('book', props.activity.projectId)
+}
 </script>
 
 <template>
@@ -93,15 +118,18 @@ const remainStateLabel = computed(() => {
             </view>
             <text class="stats__deadline">预约截止 {{ hmsToHm(activity.cutOffTime) }}</text>
           </view>
-          <!-- 已约满 / 当天已截止时按钮仍可点：进详情页看当天各时段的不可预约状态，
-               不再用「点不动」来拦截，拦截交给下单前的后端校验 -->
+          <!-- 已约满 / 当天已截止时按钮仍可点：进详情页看当天各时段的不可预约状态；
+               尚未放号时详情为空，按钮禁用，避免点进去看到空列表 -->
           <view
             class="activity-card__btn"
             :style="goldButtonStyle"
-            :class="{ 'activity-card__btn--muted': remainState === 'soldout' }"
-            @tap="emit('book', activity.projectId)"
+            :class="{
+              'activity-card__btn--muted': remainState === 'soldout' || remainState === 'closed' || remainState === 'notopen',
+              'activity-card__btn--disabled': remainState === 'notopen'
+            }"
+            @tap="handleBook"
           >
-            <text>{{ remainState === 'soldout' ? '已约满' : '立即预约' }}</text>
+            <text>{{ actionLabel }}</text>
           </view>
         </view>
       </view>
@@ -153,7 +181,9 @@ const remainStateLabel = computed(() => {
     var(--spas-card-solid, rgba(255, 255, 255, 0.96)) 100%
   );
 }
-.activity-card--soldout .activity-card__bg {
+.activity-card--soldout .activity-card__bg,
+.activity-card--closed .activity-card__bg,
+.activity-card--notopen .activity-card__bg {
   opacity: 0.72;
 }
 
@@ -225,7 +255,9 @@ const remainStateLabel = computed(() => {
   background: #12a37a;
 }
 .badge--tight .activity-card__badge-dot { background: #e08a28; }
-.badge--soldout .activity-card__badge-dot { background: #98a2b8; }
+.badge--soldout .activity-card__badge-dot,
+.badge--closed .activity-card__badge-dot,
+.badge--notopen .activity-card__badge-dot { background: #98a2b8; }
 
 /* ---------- 主信息 ---------- */
 .activity-card__main {
@@ -293,7 +325,9 @@ const remainStateLabel = computed(() => {
   font-family: 'DIN Alternate', 'Helvetica Neue', sans-serif;
 }
 .activity-card--tight .stats__num { color: #b8721c; }
-.activity-card--soldout .stats__num { color: rgba(21, 29, 51, 0.4); }
+.activity-card--soldout .stats__num,
+.activity-card--closed .stats__num,
+.activity-card--notopen .stats__num { color: rgba(21, 29, 51, 0.4); }
 .stats__total {
   font-size: 20rpx;
   color: rgba(21, 29, 51, 0.52);
@@ -333,9 +367,18 @@ const remainStateLabel = computed(() => {
   color: rgba(21, 29, 51, 0.4) !important;
   box-shadow: none;
 }
+/* 尚未放号：按钮纯展示，去掉按压反馈，不进详情看空白时段 */
+.activity-card__btn--disabled {
+  pointer-events: none;
+  cursor: default;
+}
 .activity-card__btn:active {
   transform: scale(0.97);
   opacity: 0.9;
+}
+.activity-card__btn--disabled:active {
+  transform: none;
+  opacity: 1;
 }
 
 /* ---------- 底部号源进度 ---------- */
@@ -353,7 +396,9 @@ const remainStateLabel = computed(() => {
   background: linear-gradient(90deg, var(--spas-primary, #5fb89a) 0%, var(--spas-card-accent, #2e7d63) 100%);
   transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.activity-card--soldout .activity-card__progress-fill {
+.activity-card--soldout .activity-card__progress-fill,
+.activity-card--closed .activity-card__progress-fill,
+.activity-card--notopen .activity-card__progress-fill {
   background: rgba(21, 29, 51, 0.22);
 }
 </style>
