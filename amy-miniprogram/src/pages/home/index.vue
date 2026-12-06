@@ -231,7 +231,7 @@ onPullDownRefresh(() => {
           <AppIcon name="bell" :size="28" color="#a8791f" />
         </view>
         <view class="notice__titles">
-          <text class="notice__title">公告</text>
+          <text class="notice__title">通知公告</text>
           <text class="notice__en">ANNOUNCEMENTS</text>
         </view>
         <text class="notice__count"  @tap="goNoticeList" style="color: #fff;text-shadow: 0px 1px 3px rgba(0,0,0,0.5);">更多</text>
