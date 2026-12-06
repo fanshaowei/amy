@@ -758,7 +758,7 @@ public class MinaAppService {
      * <p>数据源为后台管理的 {@code sys_notice} 表，只读。limit 会被收敛到 1~50。</p>
      *
      * @param limit 期望条数（首页卡片传 2，公告列表页传 50）
-     * @return 公告列表（标题/类型/发布时间）
+     * @return 公告列表（标题/类型/封面图/发布时间）
      */
     public List<MinaNoticeItemResp> listMinaNotices(Integer limit) {
         int safeLimit = limit == null ? 10 : Math.min(Math.max(limit, 1), NOTICE_MAX_LIMIT);
@@ -766,6 +766,7 @@ public class MinaAppService {
                 .select(MinaNotice::getNoticeId,
                         MinaNotice::getNoticeTitle,
                         MinaNotice::getNoticeType,
+                        MinaNotice::getCoverImage,
                         MinaNotice::getCreateTime)
                 .eq(MinaNotice::getStatus, NOTICE_STATUS_NORMAL)
                 .orderByDesc(MinaNotice::getCreateTime)
@@ -775,6 +776,7 @@ public class MinaAppService {
                 .noticeId(notice.getNoticeId())
                 .noticeTitle(notice.getNoticeTitle())
                 .noticeType(notice.getNoticeType())
+                .coverImage(notice.getCoverImage())
                 .createTime(notice.getCreateTime())
                 .build()).toList();
     }

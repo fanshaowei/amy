@@ -632,6 +632,7 @@ create table sys_notice (
   update_by         varchar(64)     default ''                 comment '更新者',
   update_time       datetime                                   comment '更新时间',
   remark            varchar(255)    default null               comment '备注',
+  cover_image       varchar(500)    default null               comment '封面图资源key',
   primary key (notice_id)
 ) engine=innodb auto_increment=10 comment = '通知公告表';
 

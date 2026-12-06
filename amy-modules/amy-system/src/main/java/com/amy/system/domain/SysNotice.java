@@ -29,6 +29,9 @@ public class SysNotice extends BaseEntity
     /** 公告内容 */
     private String noticeContent;
 
+    /** 封面图（文件资源 key） */
+    private String coverImage;
+
     /** 公告状态（0正常 1关闭） */
     private String status;
 
@@ -79,6 +82,16 @@ public class SysNotice extends BaseEntity
         return noticeContent;
     }
 
+    public void setCoverImage(String coverImage)
+    {
+        this.coverImage = coverImage;
+    }
+
+    public String getCoverImage()
+    {
+        return coverImage;
+    }
+
     public void setStatus(String status)
     {
         this.status = status;
@@ -106,6 +119,7 @@ public class SysNotice extends BaseEntity
             .append("noticeTitle", getNoticeTitle())
             .append("noticeType", getNoticeType())
             .append("noticeContent", getNoticeContent())
+            .append("coverImage", getCoverImage())
             .append("status", getStatus())
             .append("createBy", getCreateBy())
             .append("createTime", getCreateTime())

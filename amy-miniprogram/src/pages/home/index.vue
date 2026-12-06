@@ -104,7 +104,7 @@ async function load() {
   loadAnnouncements()
 }
 
-/* ---------- 通知公告：Hero 下方细条，单条滚动展示 ---------- */
+/* ---------- 通知公告：封面卡片横向自动轮播 ---------- */
 const announcements = ref<NoticeItem[]>([])
 
 /** 拉取通知公告：公开接口，未登录也可看；失败静默，不影响首页 */
@@ -116,9 +116,14 @@ async function loadAnnouncements() {
   }
 }
 
-/** 点击公告标题 → 公告列表页 */
+/** 点击「更多」→ 公告列表页 */
 function goNoticeList() {
   uni.navigateTo({ url: '/pages/notice/list/index' })
+}
+
+/** 点击轮播卡片 → 对应公告详情 */
+function goNoticeDetail(id: number) {
+  uni.navigateTo({ url: `/pages/notice/detail/index?id=${id}` })
 }
 
 /** 点击预约：先在首页完成登录/实名校验，通过后才进预约详情页 */
@@ -182,59 +187,56 @@ onPullDownRefresh(() => {
 </script>
 
 <template>
+
+  
+  
   <view class="home" :style="themeStyle">
-    <!-- ============ 品牌 Hero：深靛玻璃 + 日轮 + 孔雀翎羽 ============ -->
-    <view class="hero anim-up">
-      <view class="hero__wave"></view>
-      <view class="hero__body">
-        
-        <view class="hero__chips">
-          <view class="hero__chip">
-            <AppIcon name="calendar" :size="22" color="#a8791f" />
-            <text>{{ todayLabel }}</text>
-          </view>
-          <view class="hero__chip">
-            <text class="hero__live-dot"></text>
-            <text>开放预约中</text>
-          </view>
+    
+    <!-- ============ 通知公告：封面大图横向轮播 ============ -->
+    <view class="notice notice--banner anim-up--3">
+      <view class="notice__head">
+        <view class="notice__icon">
+          <AppIcon name="bell" :size="28" color="#a8791f" />
         </view>
+        <view class="notice__titles">
+          <text class="notice__title">公告</text>
+          <text class="notice__en">ANNOUNCEMENTS</text>
+        </view>
+        <text class="notice__count"  @tap="goNoticeList">更多</text>
       </view>
-
-      <!-- ============ 通知公告条：Hero 内部底部的磨砂信息条 ============ -->
-      <view class="announce anim-up" @tap="goNoticeList">
-        <view class="announce__mark">
-          <image class="announce__icon" src="/static/公告.png" mode="aspectFit" />
-        </view>
-        <view class="announce__titles">
-          <text class="announce__title">公告</text>
-          <text class="announce__en">ANNOUNCEMENTS</text>
-        </view>
-        <view class="announce__divider"></view>
-        <swiper
-          v-if="announcements.length"
-          class="announce__swiper"
-          vertical
-          autoplay
-          circular
-          :interval="3200"
-          :duration="480"
-        >
-          <swiper-item v-for="n in announcements" :key="n.noticeId">
-            <view class="announce__item">
-              <text class="announce__text text-ellipsis">{{ n.noticeTitle }}</text>
-              <text class="announce__date">{{ (n.createTime || '').slice(5, 10) }}</text>
+      <swiper
+        v-if="announcements.length"
+        class="announce-carousel"
+        autoplay
+        :circular="announcements.length > 1"
+        :indicator-dots="announcements.length > 1"
+        indicator-color="rgba(255, 255, 255, 0.55)"
+        indicator-active-color="#ffffff"
+        :interval="3200"
+        :duration="480"
+      >
+        <swiper-item v-for="item in announcements" :key="item.noticeId">
+          <view class="announce-slide" @tap="goNoticeDetail(item.noticeId)">
+            <image
+              v-if="item.coverImage"
+              class="announce-slide__bg"
+              :src="item.coverImage"
+              mode="aspectFill"
+            />
+            <view v-else class="announce-slide__bg announce-slide__bg--empty">
+              <AppIcon name="bell" :size="72" color="#ffffff" />
             </view>
-          </swiper-item>
-        </swiper>
-        <view v-else class="announce__item">
-          <text class="announce__text text-ellipsis">暂无公告</text>
-        </view>
-        <AppIcon class="announce__more" name="next" :size="18" color="#9aa3b8" />
+            <view class="announce-slide__shade"></view>
+            <text class="announce-slide__title">{{ item.noticeTitle }}</text>
+          </view>
+        </swiper-item>
+      </swiper>
+      <view v-else class="notice__item text-ellipsis">
+        <text class="notice__bullet"></text>
+        <text>暂无公告</text>
       </view>
-
-      <view class="hero__emblem"><ArtEmblem :size="176" /></view>
-      <view class="hero__corner"></view>
     </view>
+    
 
     <!-- ============ 搜索 ============ -->
     <!-- 
@@ -684,10 +686,68 @@ onPullDownRefresh(() => {
    * 注意不要传 $art-gradient-gold（它本身是渐变，嵌套会整条声明失效）。 */
   @include art-hairline(#cf9f52, rgba(200, 163, 92, 0.1));
 }
-.notice__swiper {
-  /* 高度由脚本里的 NOTICE_ROW_HEIGHT × NOTICE_VISIBLE_COUNT 内联给出，
-   * 保证与 .notice__row 的 72rpx 行高严格一致，否则 swiper 会裁掉行尾 */
+
+/* 公告大图轮播：封面铺满做底图，标题浮在图片底部正中 */
+.notice--banner {
+  padding: 0;
 }
+.notice--banner .notice__head {
+  padding: 24rpx 26rpx 16rpx;
+}
+.notice--banner .notice__item {
+  padding: 0 26rpx 24rpx;
+}
+.announce-carousel {
+  width: 100%;
+  height: 400rpx;
+  border-radius: 0 0 28rpx 28rpx;
+  overflow: hidden;
+}
+.announce-slide {
+  position: relative;
+  width: 100%;
+  height: 400rpx;
+  overflow: hidden;
+}
+.announce-slide__bg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+.announce-slide__bg--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #8fd3f4 0%, #4a90d9 45%, #2f6a56 100%);
+}
+.announce-slide__shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 220rpx;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0));
+}
+.announce-slide__title {
+  position: absolute;
+  left: 40rpx;
+  right: 40rpx;
+  bottom: 64rpx;
+  text-align: center;
+  color: #ffffff;
+  font-size: 30rpx;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.55);
+}
+
+/* 预约动态 swiper 高度由脚本里的 NOTICE_ROW_HEIGHT × NOTICE_VISIBLE_COUNT 内联给出，
+ * 保证与 .notice__row 的 72rpx 行高严格一致，否则 swiper 会裁掉行尾 */
 .notice__list {
   display: flex;
   flex-direction: column;

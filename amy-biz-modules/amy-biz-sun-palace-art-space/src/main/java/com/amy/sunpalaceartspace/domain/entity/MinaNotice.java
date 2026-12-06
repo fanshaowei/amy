@@ -33,6 +33,9 @@ public class MinaNotice implements Serializable {
     /** 公告类型（1通知 2公告） */
     private String noticeType;
 
+    /** 封面图（文件资源 key，展示地址由小程序端解析） */
+    private String coverImage;
+
     /** 公告内容（longblob，需自行按 UTF-8 转 String） */
     private byte[] noticeContent;
 

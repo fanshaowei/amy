@@ -2,6 +2,7 @@ import {DeleteOutlined, EditOutlined, PlusOutlined} from '@ant-design/icons';
 import {
     ModalForm,
     PageContainer,
+    ProFormItem,
     ProFormRadio,
     ProFormSelect,
     ProFormText,
@@ -9,8 +10,9 @@ import {
     ProTable
 } from '@ant-design/pro-components';
 import type {ActionType, ProColumns} from '@ant-design/pro-components';
-import {App, Drawer, Modal, Tag, Typography} from 'antd';
+import {App, Drawer, Image, Modal, Tag, Typography} from 'antd';
 import {useRef, useState} from 'react';
+import {ImageUpload} from '@/components/ImageUpload';
 import {PermissionButton} from '@/components/PermissionButton';
 import {useDict} from '@/hooks/useDict';
 import {
@@ -40,7 +42,8 @@ export default function NoticePage() {
             noticeTitle: '',
             noticeType: '1',
             status: '0',
-            noticeContent: ''
+            noticeContent: '',
+            coverImage: ''
         });
         setOpen(true);
     };
@@ -52,6 +55,13 @@ export default function NoticePage() {
         title: '公告标题',
         dataIndex: 'noticeTitle',
         render: (_, r) => <a onClick={async () => setPreview((await getNotice(r.noticeId!)).data)}>{r.noticeTitle}</a>
+    }, {
+        title: '封面图',
+        dataIndex: 'coverImage',
+        search: false,
+        render: (_, r) => r.coverImage
+            ? <Image src={r.coverImage} width={56} height={40} style={{objectFit: 'cover', borderRadius: 4}}/>
+            : '-'
     }, {title: '操作人员', dataIndex: 'createBy'}, {
         title: '公告类型',
         dataIndex: 'noticeType',
@@ -125,12 +135,18 @@ export default function NoticePage() {
                                                                                             colProps={{span: 12}}
                                                                                             options={typeDict.options}
                                                                                             rules={[{required: true}]}/><ProFormRadio.Group
-            name="status" label="状态" colProps={{span: 24}} options={statusDict.options}/><ProFormTextArea
+            name="status" label="状态" colProps={{span: 24}} options={statusDict.options}/><ProFormItem
+            name="coverImage" label="封面图" colProps={{span: 24}}><ImageUpload size={96} fit="cover"
+                                                                               emptyText="暂无封面" clearable
+                                                                               maxSizeMB={5}
+                                                                               hint="建议 16:9 横图，不超过 5MB；留空则不设置封面"/></ProFormItem><ProFormTextArea
             name="noticeContent" label="内容（HTML）" colProps={{span: 24}}
             fieldProps={{rows: 12, showCount: true}}/></ModalForm>
         <Modal title={preview?.noticeTitle} open={Boolean(preview)} width={860} footer={null}
                onCancel={() => setPreview(undefined)}><Typography.Text
             type="secondary">{preview?.createBy} · {preview?.createTime}</Typography.Text>
+            {preview?.coverImage ? <Image src={preview.coverImage} alt="公告封面" width={240} height={135}
+                                          style={{objectFit: 'cover', borderRadius: 6, marginTop: 12}}/> : null}
             <iframe title="公告内容" sandbox="" srcDoc={preview?.noticeContent || ''}
                     style={{width: '100%', minHeight: 420, marginTop: 16, border: '1px solid #f0f0f0'}}/>
         </Modal>

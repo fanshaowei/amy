@@ -1,12 +1,14 @@
 import {request} from '@umijs/max';
 import type {RuoYiResponse, RuoYiTableResponse} from '@/types/api';
-import {resolveRichText, toStoredHtml} from '@/utils/fileUrl';
+import {resolveFileSrc, resolveRichText, toStoredHtml, toStoredKey} from '@/utils/fileUrl';
 
 export interface NoticeRecord {
     noticeId?: number;
     noticeTitle: string;
     noticeType?: string;
     noticeContent?: string;
+    /** 封面图：读接口为展示地址，提交时还原为资源 key */
+    coverImage?: string;
     status?: string;
     createBy?: string;
     createTime?: string
@@ -21,19 +23,24 @@ export interface NoticeReadUser {
     readTime?: string
 }
 
-/** 读接口：富文本内 <img src> 的资源 key 统一解析成同源可访问地址 */
+/** 读接口：富文本内 <img src> 及封面图的资源 key 统一解析成同源可访问地址 */
 function withContent(record: NoticeRecord): NoticeRecord {
-    if (!record || !record.noticeContent) return record;
-    return {...record, noticeContent: resolveRichText(record.noticeContent)};
+    if (!record) return record;
+    return {
+        ...record,
+        ...(record.noticeContent ? {noticeContent: resolveRichText(record.noticeContent)} : {}),
+        ...(record.coverImage ? {coverImage: resolveFileSrc(record.coverImage)} : {}),
+    };
 }
 
-/** 写接口：富文本回显的是展示地址，提交前还原成资源 key */
+/** 写接口：富文本与封面图回显的是展示地址，提交前还原成资源 key */
 function toSubmitData(data: NoticeRecord): NoticeRecord {
     return {
         ...data,
         ...(data.noticeContent
             ? {noticeContent: toStoredHtml(data.noticeContent)}
             : {}),
+        coverImage: toStoredKey(data.coverImage),
     };
 }
 
