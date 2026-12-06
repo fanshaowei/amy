@@ -194,16 +194,7 @@ onPullDownRefresh(() => {
     
     <!-- ============ 通知公告：封面大图横向轮播 ============ -->
     <view class="notice notice--banner anim-up--3">
-      <view class="notice__head">
-        <view class="notice__icon">
-          <AppIcon name="bell" :size="28" color="#a8791f" />
-        </view>
-        <view class="notice__titles">
-          <text class="notice__title">公告</text>
-          <text class="notice__en">ANNOUNCEMENTS</text>
-        </view>
-        <text class="notice__count"  @tap="goNoticeList">更多</text>
-      </view>
+      
       <swiper
         v-if="announcements.length"
         class="announce-carousel"
@@ -234,6 +225,16 @@ onPullDownRefresh(() => {
       <view v-else class="notice__item text-ellipsis">
         <text class="notice__bullet"></text>
         <text>暂无公告</text>
+      </view>
+      <view class="notice__head" style="top: -400rpx;position: relative;">
+        <view class="notice__icon">
+          <AppIcon name="bell" :size="28" color="#a8791f" />
+        </view>
+        <view class="notice__titles">
+          <text class="notice__title">公告</text>
+          <text class="notice__en">ANNOUNCEMENTS</text>
+        </view>
+        <text class="notice__count"  @tap="goNoticeList" style="color: #fff;text-shadow: 0px 1px 3px rgba(0,0,0,0.5);">更多</text>
       </view>
     </view>
     
@@ -391,7 +392,7 @@ onPullDownRefresh(() => {
     <view class="home__footer">
       <view class="home__footer-rule"></view>
       <text class="home__footer-star">✦</text>
-      <text>与自然共舞，艺术与山海入怀</text>
+      <text>与自然共舞 · 艺术与山海入怀</text>
       <view class="home__footer-rule"></view>
     </view>
   </view>
