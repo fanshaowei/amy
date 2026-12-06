@@ -32,13 +32,13 @@ import type {ManualOrderProjectOption} from '@/services/sunpalaceartspace/order'
  * 不用 Space 横排表单控件（会导致宽度不均、label 与输入框错位）。
  */
 
-/** 证件类型中文名，与后端 IdType 枚举及小程序端 cardTypeToIdType 一致 */
+/** 证件类型编码，与后端 IdType 枚举一致（1~5） */
 const ID_TYPE_OPTIONS = [
-    {label: '身份证', value: '身份证'},
-    {label: '护照', value: '护照'},
-    {label: '港澳通行证', value: '港澳通行证'},
-    {label: '台湾通行证', value: '台湾通行证'},
-    {label: '军官证', value: '军官证'}
+    {label: '身份证', value: 1},
+    {label: '护照', value: 2},
+    {label: '港澳通行证', value: 3},
+    {label: '台湾通行证', value: 4},
+    {label: '军官证', value: 5}
 ];
 
 const PHONE_PATTERN = /^1[3-9]\d{9}$/;
@@ -50,7 +50,7 @@ interface ManualOrderFormValues {
     reservationTime?: string | dayjs.Dayjs;
     name?: string;
     phone?: string;
-    idType?: string;
+    idType?: number;
     idNum?: string;
     compUsers?: Array<{name?: string; idNum?: string; phone?: string}>;
 }
@@ -193,7 +193,7 @@ export function ManualOrderModal({open, onClose, onSuccess}: Props) {
         layout="vertical"
         labelAlign="left"
         width={880}
-        initialValues={{idType: '身份证'}}
+        initialValues={{idType: 1}}
         submitter={{
             searchConfig: {submitText: '确认添加', resetText: '重置'},
             submitButtonProps: {disabled: locked}
@@ -227,7 +227,7 @@ export function ManualOrderModal({open, onClose, onSuccess}: Props) {
                     projectId: Number(values.projectId),
                     name: String(values.name || '').trim(),
                     phone: String(values.phone || '').trim(),
-                    idType: String(values.idType || ''),
+                    idType: Number(values.idType || 0),
                     idNum: String(values.idNum || '').trim(),
                     reservationTime: `${date} ${time}`,
                     compUsers: (values.compUsers ?? []).map(item => ({
@@ -285,7 +285,7 @@ export function ManualOrderModal({open, onClose, onSuccess}: Props) {
                                         reservationDate: undefined,
                                         name: undefined,
                                         phone: undefined,
-                                        idType: '身份证',
+                                        idType: 1,
                                         idNum: undefined,
                                         compUsers: []
                                     });
@@ -378,7 +378,7 @@ export function ManualOrderModal({open, onClose, onSuccess}: Props) {
                                      {
                                          validator: (_, value) => {
                                              if (!value) return Promise.resolve();
-                                             if (form.getFieldValue('idType') === '身份证'
+                                             if (form.getFieldValue('idType') === 1
                                                  && !ID_CARD_PATTERN.test(String(value))) {
                                                  return Promise.reject(new Error('身份证号格式不正确（需 18 位）'));
                                              }

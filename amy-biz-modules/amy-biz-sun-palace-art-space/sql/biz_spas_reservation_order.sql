@@ -8,7 +8,7 @@ create table biz_spas_reservation_order
     reservation_user_id    bigint(20)      default null               comment '预约会员ID（关联 biz_spas_reservation_user.reservation_user_id，可空表示匿名预约）',
     name                   varchar(50)     not null                   comment '预约人姓名',
     phone                  varchar(11)     not null                   comment '联系电话',
-    id_type                varchar(20)     not null                   comment '证件类型（身份证、护照等）',
+    id_type                tinyint         not null                   comment '证件类型（1身份证 2护照 3港澳通行证 4台湾通行证 5军官证）',
     id_num                 varchar(50)     not null                   comment '证件号码',
     guests_num             int(11)         default null               comment '预约人数（含预约人本人）',
     reservation_time       datetime        default null               comment '预约时间',

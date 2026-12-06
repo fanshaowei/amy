@@ -28,8 +28,8 @@ public class UserIdentityVO {
     @Excel(name = "姓名")
     private String name;
 
-    /** 证件类型（0身份证 1护照 2港澳台证件 3军官证） */
-    @Excel(name = "证件类型", readConverterExp = "0=身份证,1=护照,2=港澳台证件,3=军官证")
+    /** 证件类型编码（1身份证 2护照 3港澳通行证 4台湾通行证 5军官证，与 IdType 枚举一致） */
+    @Excel(name = "证件类型", readConverterExp = "1=身份证,2=护照,3=港澳通行证,4=台湾通行证,5=军官证")
     private Integer idType;
 
     /** 证件号码 */

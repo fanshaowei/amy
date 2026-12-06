@@ -28,7 +28,7 @@ import PageHero from '@/components/PageHero';
 import {PermissionButton} from '@/components/PermissionButton';
 import {downloadFile} from '@/utils/download';
 import {pruneQueryParams} from '@/utils/exportParams';
-import {cancelOrder, deleteOrders, getOrderSourceName, getOrderStatusName, getReservationUserCount, isWaitVerifyOrder, listOrders} from '@/services/sunpalaceartspace/order';
+import {cancelOrder, deleteOrders, getIdTypeName, getOrderSourceName, getOrderStatusName, getReservationUserCount, isWaitVerifyOrder, listOrders} from '@/services/sunpalaceartspace/order';
 import type {CompUser, ReservationOrderRecord} from '@/services/sunpalaceartspace/order';
 import {ManualOrderModal} from './ManualOrderModal';
 import {OrderQrcodeModal} from './OrderQrcodeModal';
@@ -215,7 +215,7 @@ export default function OrderPage() {
             key: 'self',
             name: row.name,
             phone: row.phone,
-            idType: row.idType,
+            idType: getIdTypeName(row.idType),
             idNum: row.idNum,
             self: true
         }, ...parseCompUsers(row.compUsers).map((u, i) => ({
@@ -318,7 +318,7 @@ export default function OrderPage() {
         search: false,
         width: 160,
         render: (_, row) => <div className={styles.cellStack}>
-            <span>{row.idType || '证件类型未知'}</span>
+            <span>{getIdTypeName(row.idType) || '证件类型未知'}</span>
             <span className={styles.cellSub}>{row.idNum || '未填写证件号'}</span>
         </div>
     }, {
@@ -498,6 +498,14 @@ export default function OrderPage() {
                                               // 以及顶部统计卡带出的 reservationStatus），与查询口径完全一致。
                                               // 后端 export 接口签名是 @RequestBody ReservationOrderReq，支持带条件导出。
                                               const params = pruneQueryParams(lastQueryRef.current);
+                                              // 导出走 @RequestBody + Jackson，reservationTime 是 Date 且按
+                                              // "yyyy-MM-dd HH:mm:ss" 严格解析；列表 GET 能接受的纯日期串
+                                              // 直接传会被拒绝（HttpMessageConversionException），补上时分秒。
+                                              // 查询条件是 >= 当天 00:00 且 < 次日 00:00，语义与纯日期一致。
+                                              if (typeof params.reservationTime === 'string'
+                                                  && /^\d{4}-\d{2}-\d{2}$/.test(params.reservationTime)) {
+                                                  params.reservationTime = `${params.reservationTime} 00:00:00`;
+                                              }
                                               void downloadFile(
                                                   '/spas/reservation/order/export',
                                                   params,

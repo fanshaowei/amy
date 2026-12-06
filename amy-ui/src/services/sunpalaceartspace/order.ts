@@ -16,8 +16,8 @@ export interface ReservationOrderRecord {
     name?: string;
     /** 联系电话 */
     phone?: string;
-    /** 证件类型 */
-    idType?: string;
+    /** 证件类型编码（1身份证 2护照 3港澳通行证 4台湾通行证 5军官证） */
+    idType?: number;
     /** 证件号码 */
     idNum?: string;
     /** 预约人数（含本人） */
@@ -85,10 +85,23 @@ export const ORDER_STATUS_TEXT: Record<number, string> = {
 export const getOrderStatusName = (code?: number, name?: string): string =>
     name || (code != null ? ORDER_STATUS_TEXT[code] : undefined) || '未知状态';
 
+/** 订单主预约人证件类型编码 -> 文案（与后端 IdType 一致，1~5） */
+export const ID_TYPE_TEXT: Record<number, string> = {
+    1: '身份证',
+    2: '护照',
+    3: '港澳通行证',
+    4: '台湾通行证',
+    5: '军官证'
+};
+
+/** 取证件类型文案，未知编码原样回显便于排查 */
+export const getIdTypeName = (code?: number): string =>
+    code == null ? '' : (ID_TYPE_TEXT[code] ?? String(code));
+
 /** 随行人身份信息（UserIdentity JSON 反序列化） */
 export interface CompUser {
     name?: string;
-    /** 证件类型（0身份证 1护照 2港澳台证件 3军官证） */
+    /** 随行人证件类型编码（若来自 UserIdentity 实体则为 1~5，与 IdType 一致） */
     idType?: number;
     idNum?: string;
     gender?: number;
@@ -123,8 +136,8 @@ export interface ManualOrderPayload {
     projectId: number;
     name: string;
     phone: string;
-    /** 证件类型中文名，与小程序端口径一致 */
-    idType: string;
+    /** 证件类型编码（1~5，与后端 IdType 枚举一致） */
+    idType: number;
     idNum: string;
     /** yyyy-MM-dd HH:mm:ss */
     reservationTime: string;

@@ -21,11 +21,11 @@
     <sql id="selectReservationUserVo">
         select u.reservation_user_id,
                u.nickname,
-               i.name,
-               i.phone,
+               ifnull(i.name, u.name) as name,
+               ifnull(i.phone, u.phone) as phone,
                u.avatar_img_url,
                u.open_id,
-               i.id_num,
+               ifnull(i.id_num,u.id_num) as id_num,
                status + 0 as status,
                u.type,
                u.is_verified,
@@ -68,10 +68,12 @@
             and u.nickname like concat('%', #{entity.nickname}, '%')
         </if>
         <if test="entity.name != null and entity.name != ''">
-            and i.name like concat('%', #{entity.name}, '%')
+            and (u.name like concat('%', #{entity.name}, '%')
+            or i.name like concat('%', #{entity.name}, '%'))
         </if>
         <if test="entity.phone != null and entity.phone != ''">
-            and i.phone like concat('%', #{entity.phone}, '%')
+            and (u.phone like concat('%', #{entity.phone}, '%')
+            or i.phone like concat('%', #{entity.phone}, '%'))
         </if>
         <if test="entity.status != null">
             and u.status = #{entity.status}
