@@ -226,7 +226,7 @@ onPullDownRefresh(() => {
         <text class="notice__bullet"></text>
         <text>暂无公告</text>
       </view>
-      <view class="notice__head" style="top: -400rpx;position: relative;">
+      <view class="notice__head" style="top: -290rpx;position: relative;margin-top: -110rpx;">
         <view class="notice__icon">
           <AppIcon name="bell" :size="28" color="#a8791f" />
         </view>
