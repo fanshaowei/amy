@@ -1092,8 +1092,13 @@ public class ExcelUtil<T>
         Cell cell = null;
         try
         {
-            // 设置行高
-            row.setHeight(maxHeight);
+            // 设置行高：只在首次（行高未设置）时写默认值。
+            // 不能每列都无条件 setHeight——否则 wrapText 列刚按换行数抬高，
+            // 后面的列又会把行高压回单行高度，导致多行文本被裁切。
+            if (row.getHeight() == 0)
+            {
+                row.setHeight(maxHeight);
+            }
             // 根据Excel中设置情况决定是否导出,有些情况需要保持为空,希望用户填写这一列.
             if (attr.isExport())
             {
@@ -1136,6 +1141,14 @@ public class ExcelUtil<T>
                     setCellVo(value, attr, cell);
                 }
                 addStatisticsData(column, Convert.toStr(value), attr);
+                // wrapText 列含换行时按行数抬高行高：单元格文本已完整写入，
+                // 但行高被上面 row.setHeight(maxHeight) 写死成单行高度（默认 14 磅），
+                // 多行文本在 Excel 里会被裁切，视觉上只看到第一行。
+                // 取与当前行高的最大值，避免后续列把已抬高的行高又压回去。
+                if (attr.wrapText())
+                {
+                    adjustRowHeightForWrappedText(row, value);
+                }
             }
         }
         catch (Exception e)
@@ -1143,6 +1156,34 @@ public class ExcelUtil<T>
             log.error("导出Excel失败{}", e);
         }
         return cell;
+    }
+
+    /**
+     * 按单元格值的换行数抬高行高，仅用于 wrapText=true 的列。
+     * 每行约 15 磅，最多 12 行（180 磅），避免异常脏数据把行高撑到不可用。
+     * 只在需要时抬升，不压低其他列已设置的行高。
+     */
+    private void adjustRowHeightForWrappedText(Row row, Object value)
+    {
+        String text = Convert.toStr(value);
+        if (StringUtils.isEmpty(text) || text.indexOf('\n') < 0)
+        {
+            return;
+        }
+        int lines = 1;
+        for (int i = 0; i < text.length(); i++)
+        {
+            if (text.charAt(i) == '\n')
+            {
+                lines++;
+            }
+        }
+        int points = Math.min(lines, 12) * 15;
+        short current = row.getHeight();
+        if (points * 20 > current)
+        {
+            row.setHeight((short) (points * 20));
+        }
     }
 
     /**

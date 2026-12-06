@@ -5,7 +5,7 @@ create table biz_spas_user_identity
     user_identity_id         bigint(20)      not null auto_increment    comment '记录ID',
     reservation_user_id      bigint(20)      default null               comment '所属会员ID（关联 biz_spas_reservation_user.reservation_user_id，可空表示未绑定会员/随行人员）',
     name                     varchar(50)     not null                   comment '用户姓名',
-    id_type                  tinyint         default null               comment '证件类型（1身份证 2护照 3港澳通行证 4台湾通行证 5军官证，与 IdType 枚举一致）',
+    id_type                  tinyint         default null               comment '证件类型（1身份证 2护照 3港澳通行证 4台湾通行证 5军官证）',
     id_num                   varchar(50)     not null                   comment '证件号码',
     gender                   int(1)          default null               comment '性别（0女 1男）',
     phone                    varchar(11)     not null                   comment '手机号码',
