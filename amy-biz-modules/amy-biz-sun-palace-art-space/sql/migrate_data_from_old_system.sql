@@ -32,7 +32,7 @@ SELECT id,
     date,
     (CASE status WHEN 1 THEN '0' WHEN 2 THEN '1' WHEN 3 THEN '2' WHEN 4 THEN '3' END) as status,
     (CASE status WHEN 1 THEN '待核销' WHEN 2 THEN '已完成' WHEN 3 THEN '已过期' WHEN 4 THEN '已取消' END) as status_msg,
-    (SELECT name FROM ylp_yiyll_cn.tp_user tu WHERE tu.id = tr.off_uid) as name,
+    (SELECT case name when '' then nickname else name end FROM ylp_yiyll_cn.tp_user tu WHERE tu.id = tr.off_uid) as verify_by,
     off_time,
     (CASE status WHEN 4 THEN off_time END) as verify_time,
     /* 兼容 5.7：索引展开 + 按 id_card 剔除预约人；电话为空回退到预约人电话 */
