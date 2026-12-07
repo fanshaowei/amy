@@ -31,6 +31,8 @@ export type IconName =
   | 'sun'
   | 'feather'
   | 'phone'
+  | 'horn'
+  | 'appointment'
 
 /** 证件类型（与后端 IdType 枚举一致：1身份证 2护照 3港澳通行证 4台湾通行证 5军官证） */
 export type CardType = 1 | 2 | 3 | 4 | 5

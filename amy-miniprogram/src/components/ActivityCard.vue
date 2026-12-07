@@ -81,11 +81,11 @@ const handleBook = () => {
       <view class="notice anim-up--3">
         <view class="notice__head">
           <view class="notice__icon">
-            <AppIcon name="bell" :size="28" color="#a8791f" />
+            <AppIcon name="appointment" :size="28" color="#a8791f" />
           </view>
           <view class="notice__titles">
             <text class="notice__title">预约详情</text>
-            <text class="notice__en">Appointment Details</text>
+            <text class="notice__en">APPOINTMENT DETAILS</text>
           </view>
           <view class="notice__count activity-card__badge" :class="`badge--${remainState}`">
             <text class="activity-card__badge-dot"></text>
