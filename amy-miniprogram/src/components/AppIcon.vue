@@ -8,6 +8,7 @@
  * - iconfont 需要引入字体文件，小程序本地 @font-face 路径限制多。
  * 这里用纯 CSS 几何绘制（view + 伪元素），线宽统一 .075em，
  * 容器 font-size 即图标尺寸，颜色继承 currentColor，任何机型表现一致。
+ * 例外：horn 按公告设计稿画成实心剪影（圆角箱体 + 梯形号角 + 三道声波）。
  *
  * 用法：<AppIcon name="calendar" :size="28" color="#c8a35c" />
  */
@@ -35,6 +36,8 @@ withDefaults(
     <view class="ai__p2"></view>
     <view class="ai__p3"></view>
     <view class="ai__p4"></view>
+    <view class="ai__p5"></view>
+    <view class="ai__p6"></view>
   </view>
 </template>
 
@@ -53,7 +56,9 @@ withDefaults(
 .ai__p1,
 .ai__p2,
 .ai__p3,
-.ai__p4 {
+.ai__p4,
+.ai__p5,
+.ai__p6 {
   position: absolute;
   display: none;
   box-sizing: border-box;
@@ -266,6 +271,62 @@ withDefaults(
     height: 0.12em;
     border-radius: 50%;
     background: currentColor;
+  }
+}
+
+/* ---------- 公告喇叭（实心剪影 + 三道声波） ---------- */
+.ai--horn {
+  /* 左侧音箱体：小圆角矩形 */
+  .ai__p1 {
+    display: block;
+    left: 0.06em;
+    top: 50%;
+    margin-top: -0.15em;
+    width: 0.21em;
+    height: 0.3em;
+    border-radius: 0.09em;
+    background: currentColor;
+  }
+  /* 号角：上下透明边框 + 右边框构成向右张开的梯形，圆角收边 */
+  .ai__p2 {
+    display: block;
+    box-sizing: content-box;
+    left: 0.25em;
+    top: 50%;
+    margin-top: -0.37em;
+    width: 0;
+    height: 0.3em;
+    border-top: 0.22em solid transparent;
+    border-bottom: 0.22em solid transparent;
+    border-right: 0.36em solid currentColor;
+    border-radius: 0.06em;
+  }
+  /* 三条声波：两端全圆角的粗短线 */
+  .ai__p3,
+  .ai__p4,
+  .ai__p5 {
+    display: block;
+    height: 0.085em;
+    border-radius: 0.043em;
+    background: currentColor;
+  }
+  .ai__p3 {
+    left: 0.68em;
+    top: 0.21em;
+    width: 0.24em;
+    transform: rotate(-42deg);
+  }
+  .ai__p4 {
+    left: 0.74em;
+    top: 50%;
+    margin-top: -0.0425em;
+    width: 0.2em;
+  }
+  .ai__p5 {
+    left: 0.68em;
+    top: 0.695em;
+    width: 0.24em;
+    transform: rotate(42deg);
   }
 }
 
@@ -698,4 +759,65 @@ withDefaults(
     background: currentColor;
   }
 }
+/* ---------- 预约记录（文书 + 时钟） ----------
+ * 文书外框右下角留缺口，时钟圆盘正好嵌在缺口里；
+ * 外框拆成「上半框」和「左下框」两段，避免画到缺口里去。 */
+.ai--appointment {
+  /* 上半框：顶边 + 左右竖边，右上左下均圆角，右边竖线到中部收笔 */
+  .ai__p1 {
+    display: block;
+    left: 0.13em;
+    top: 0.12em;
+    width: 0.66em;
+    height: 0.31em;
+    border: 0.075em solid currentColor;
+    border-bottom: none;
+    border-radius: 0.14em 0.14em 0 0;
+  }
+  /* 左下框：续上左边竖线 + 短底边，左下圆角 */
+  .ai__p2 {
+    display: block;
+    left: 0.13em;
+    top: 0.26em;
+    width: 0.25em;
+    height: 0.62em;
+    border: 0.075em solid currentColor;
+    border-top: none;
+    border-right: none;
+    border-radius: 0 0 0 0.14em;
+  }
+  /* 文书内两条圆角文字线：一长一短 */
+  .ai__p3,
+  .ai__p4 {
+    display: block;
+    left: 0.26em;
+    height: 0.07em;
+    border-radius: 0.035em;
+    background: currentColor;
+  }
+  .ai__p3 { top: 0.35em; width: 0.38em; }
+  .ai__p4 { top: 0.505em; width: 0.14em; }
+  /* 时钟圆盘 */
+  .ai__p5 {
+    display: block;
+    left: 0.42em;
+    top: 0.51em;
+    width: 0.38em;
+    height: 0.38em;
+    border: 0.075em solid currentColor;
+    border-radius: 50%;
+  }
+  /* 指针：左边框竖针 + 下边框横针，交点即圆心 */
+  .ai__p6 {
+    display: block;
+    left: 0.61em;
+    top: 0.6em;
+    width: 0.09em;
+    height: 0.1em;
+    border-left: 0.07em solid currentColor;
+    border-bottom: 0.07em solid currentColor;
+    border-radius: 0.02em;
+  }
+}
+
 </style>

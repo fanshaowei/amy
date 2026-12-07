@@ -215,7 +215,7 @@ onPullDownRefresh(() => {
               mode="aspectFill"
             />
             <view v-else class="announce-slide__bg announce-slide__bg--empty">
-              <AppIcon name="bell" :size="72" color="#ffffff" />
+              <AppIcon name="horn" :size="72" color="#ffffff" />
             </view>
             <view class="announce-slide__shade"></view>
             <text class="announce-slide__title">{{ item.noticeTitle }}</text>
@@ -228,13 +228,16 @@ onPullDownRefresh(() => {
       </view>
       <view class="notice__head" style="top: -290rpx;position: relative;margin-top: -110rpx;">
         <view class="notice__icon">
-          <AppIcon name="bell" :size="28" color="#a8791f" />
+          <AppIcon name="horn" :size="28" color="#a8791f" />
         </view>
         <view class="notice__titles">
           <text class="notice__title">通知公告</text>
           <text class="notice__en">ANNOUNCEMENTS</text>
         </view>
-        <text class="notice__count"  @tap="goNoticeList" style="color: #fff;text-shadow: 0px 1px 3px rgba(0,0,0,0.5);">更多</text>
+        <view class="notice__count activity-card__badge" :class="`badge--plenty`"  @tap="goNoticeList">
+          <text class="activity-card__badge-dot"></text>
+          <text>更多</text>
+        </view>
       </view>
     </view>
     
@@ -973,4 +976,29 @@ onPullDownRefresh(() => {
   color: $art-gold;
   font-size: 22rpx;
 }
+.activity-card__badge {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 8rpx 18rpx;
+  border-radius: 24rpx;
+  font-size: 20rpx;
+  font-weight: 600;
+  color: #1b2340;
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  box-shadow: 0 4rpx 14rpx rgba(21, 29, 51, 0.12),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.9);
+}
+.activity-card__badge-dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: #12a37a;
+}
+.badge--tight .activity-card__badge-dot { background: #e08a28; }
+.badge--soldout .activity-card__badge-dot,
+.badge--closed .activity-card__badge-dot,
+.badge--notopen .activity-card__badge-dot { background: #98a2b8; }
 </style>
