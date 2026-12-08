@@ -2,10 +2,10 @@ import {DeleteOutlined, EditOutlined, PlusOutlined} from '@ant-design/icons';
 import {
     ModalForm,
     PageContainer,
-    ProFormCheckbox,
     ProFormItem,
     ProFormRadio,
     ProFormSelect,
+    ProFormSwitch,
     ProFormText,
     ProFormTextArea,
     ProTable
@@ -148,9 +148,9 @@ export default function NoticePage() {
                                                                                             colProps={{span: 12}}
                                                                                             options={typeDict.options}
                                                                                             rules={[{required: true}]}/><ProFormRadio.Group
-            name="status" label="状态" colProps={{span: 24}} options={statusDict.options}/><ProFormCheckbox
+            name="status" label="状态" colProps={{span: 24}} options={statusDict.options}/><ProFormSwitch
             name="showTitle" label="是否显示标题" colProps={{span: 24}} valuePropName="checked"
-            tooltip="勾选后，小程序首页公告轮播会显示该公告标题"/><ProFormItem
+            tooltip="开启后，小程序首页公告轮播会显示该公告标题"/><ProFormItem
             name="coverImage" label="封面图" colProps={{span: 24}}><ImageUpload size={96} fit="cover"
                                                                                emptyText="暂无封面" clearable
                                                                                maxSizeMB={5}
