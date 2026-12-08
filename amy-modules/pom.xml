@@ -9,9 +9,13 @@
     <modelVersion>4.0.0</modelVersion>
 
     <modules>
+        <module>amy-common</module>
+        <module>amy-gateway</module>
+        <module>amy-auth</module>
         <module>amy-system</module>
         <module>amy-job</module>
         <module>amy-file</module>
+        <module>amy-api</module>
     </modules>
 
     <artifactId>amy-modules</artifactId>

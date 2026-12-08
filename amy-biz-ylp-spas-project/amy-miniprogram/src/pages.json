@@ -1,0 +1,132 @@
+{
+  "pages": [
+    {
+      "path": "pages/home/index",
+      "style": {
+        "navigationBarTitleText": "首页",
+        "navigationBarBackgroundColor": "#EAF3EE",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/records/index",
+      "style": {
+        "navigationBarTitleText": "预约记录",
+        "navigationBarBackgroundColor": "#EAF3EE",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/mine/index",
+      "style": {
+        "navigationBarTitleText": "我的",
+        "navigationBarBackgroundColor": "#EAF3EE",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/detail/index",
+      "style": {
+        "navigationBarTitleText": "填写预约信息",
+        "navigationBarBackgroundColor": "#EAF3EE",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/records-detail/index",
+      "style": {
+        "navigationBarTitleText": "预约结果",
+        "navigationBarBackgroundColor": "#EAF3EE",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/about/index",
+      "style": {
+        "navigationBarTitleText": "关于我们",
+        "navigationBarBackgroundColor": "#EAF3EE",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/edit/index",
+      "style": {
+        "navigationBarTitleText": "编辑资料",
+        "navigationBarBackgroundColor": "#EAF3EE",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/verify/index",
+      "style": {
+        "navigationBarTitleText": "实名认证",
+        "navigationBarBackgroundColor": "#EAF3EE",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/login/index",
+      "style": {
+        "navigationBarTitleText": "登录",
+        "navigationBarBackgroundColor": "#EAF3EE",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/scan/index",
+      "style": {
+        "navigationBarTitleText": "扫码核销",
+        "navigationBarBackgroundColor": "#EAF3EE",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/notice/list/index",
+      "style": {
+        "navigationBarTitleText": "通知公告",
+        "navigationBarBackgroundColor": "#EAF3EE",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/notice/detail/index",
+      "style": {
+        "navigationBarTitleText": "公告详情",
+        "navigationBarBackgroundColor": "#EAF3EE",
+        "navigationBarTextStyle": "black"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "预约门票",
+    "navigationBarBackgroundColor": "#EAF3EE",
+    "backgroundColor": "#EEF4FB"
+  },
+  "tabBar": {
+    "color": "#8A93B2",
+    "selectedColor": "#2E7D63",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "首页",
+        "iconPath": "static/tabbar/home.png",
+        "selectedIconPath": "static/tabbar/home-active.png"
+      },
+      {
+        "pagePath": "pages/records/index",
+        "text": "预约记录",
+        "iconPath": "static/tabbar/records.png",
+        "selectedIconPath": "static/tabbar/records-active.png"
+      },
+      {
+        "pagePath": "pages/mine/index",
+        "text": "我的",
+        "iconPath": "static/tabbar/mine.png",
+        "selectedIconPath": "static/tabbar/mine-active.png"
+      }
+    ]
+  }
+}

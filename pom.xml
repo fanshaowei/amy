@@ -270,13 +270,8 @@
     </dependencyManagement>
 
     <modules>
-        <module>amy-auth</module>
-        <module>amy-gateway</module>
-        <module>amy-visual</module>
         <module>amy-modules</module>
-        <module>amy-api</module>
-        <module>amy-common</module>
-        <module>amy-biz-modules</module>
+        <module>amy-biz-ylp-spas-project/amy-biz-spas-modules</module>
     </modules>
     <packaging>pom</packaging>
 
