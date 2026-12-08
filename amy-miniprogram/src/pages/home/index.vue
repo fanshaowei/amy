@@ -218,7 +218,7 @@ onPullDownRefresh(() => {
               <AppIcon name="horn" :size="72" color="#ffffff" />
             </view>
             <view class="announce-slide__shade"></view>
-            <text class="announce-slide__title">{{ item.noticeTitle }}</text>
+            <text v-if="item.showTitle !== '0'" class="announce-slide__title">{{ item.noticeTitle }}</text>
           </view>
         </swiper-item>
       </swiper>
@@ -236,7 +236,7 @@ onPullDownRefresh(() => {
         </view>
         <view class="notice__count activity-card__badge" :class="`badge--plenty`"  @tap="goNoticeList">
           <text class="activity-card__badge-dot"></text>
-          <text>更多</text>
+          <text style="font-size: 22rpx;">更多</text>
         </view>
       </view>
     </view>

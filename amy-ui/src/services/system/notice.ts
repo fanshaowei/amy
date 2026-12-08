@@ -9,6 +9,8 @@ export interface NoticeRecord {
     noticeContent?: string;
     /** 封面图：读接口为展示地址，提交时还原为资源 key */
     coverImage?: string;
+    /** 是否在小程序首页轮播显示标题（0否 1是，缺省视为是） */
+    showTitle?: string;
     status?: string;
     createBy?: string;
     createTime?: string

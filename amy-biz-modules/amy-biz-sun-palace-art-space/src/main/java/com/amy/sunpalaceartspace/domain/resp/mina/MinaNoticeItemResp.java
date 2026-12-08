@@ -26,6 +26,9 @@ public class MinaNoticeItemResp {
     /** 封面图资源 key（未设置时为 null，小程序端负责解析展示地址） */
     private String coverImage;
 
+    /** 是否在小程序首页轮播显示标题（0否 1是） */
+    private String showTitle;
+
     /** 发布时间 */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date createTime;

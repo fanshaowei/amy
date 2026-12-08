@@ -767,6 +767,7 @@ public class MinaAppService {
                         MinaNotice::getNoticeTitle,
                         MinaNotice::getNoticeType,
                         MinaNotice::getCoverImage,
+                        MinaNotice::getShowTitle,
                         MinaNotice::getCreateTime)
                 .eq(MinaNotice::getStatus, NOTICE_STATUS_NORMAL)
                 .orderByDesc(MinaNotice::getCreateTime)
@@ -777,6 +778,7 @@ public class MinaAppService {
                 .noticeTitle(notice.getNoticeTitle())
                 .noticeType(notice.getNoticeType())
                 .coverImage(notice.getCoverImage())
+                .showTitle(notice.getShowTitle())
                 .createTime(notice.getCreateTime())
                 .build()).toList();
     }

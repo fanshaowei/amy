@@ -2,6 +2,7 @@ import {DeleteOutlined, EditOutlined, PlusOutlined} from '@ant-design/icons';
 import {
     ModalForm,
     PageContainer,
+    ProFormCheckbox,
     ProFormItem,
     ProFormRadio,
     ProFormSelect,
@@ -25,6 +26,9 @@ import {
 } from '@/services/system/notice';
 import type {NoticeReadUser, NoticeRecord} from '@/services/system/notice';
 
+/** 表单里用勾选框，提交/回显时与后端的 1/0 互转 */
+type NoticeFormValues = Omit<NoticeRecord, 'showTitle'> & { showTitle: boolean };
+
 export default function NoticePage() {
     const {message, modal} = App.useApp();
     const ref = useRef<ActionType>();
@@ -43,7 +47,8 @@ export default function NoticePage() {
             noticeType: '1',
             status: '0',
             noticeContent: '',
-            coverImage: ''
+            coverImage: '',
+            showTitle: '1'
         });
         setOpen(true);
     };
@@ -74,6 +79,13 @@ export default function NoticePage() {
         search: false,
         render: (_, r) => <Tag
             color={r.status === '0' ? 'success' : 'default'}>{statusDict.options.find((i) => i.value === r.status)?.label || r.status}</Tag>
+    }, {
+        title: '首页标题',
+        dataIndex: 'showTitle',
+        search: false,
+        render: (_, r) => <Tag color={r.showTitle !== '0' ? 'success' : 'default'}>
+            {r.showTitle !== '0' ? '显示' : '不显示'}
+        </Tag>
     }, {title: '创建者', dataIndex: 'createBy', search: false}, {
         title: '创建时间',
         dataIndex: 'createTime',
@@ -120,22 +132,25 @@ export default function NoticePage() {
                 ref.current?.reload();
             }
         })}>删除</PermissionButton>]}/>
-        <ModalForm<NoticeRecord> title={editing?.noticeId ? '修改公告' : '添加公告'} open={open} initialValues={editing}
-                                 modalProps={{destroyOnHidden: true, width: 800, onCancel: () => setOpen(false)}} grid
-                                 onFinish={async (v) => {
-                                     const d = {...editing, ...v};
-                                     editing?.noticeId ? await updateNotice(d) : await addNotice(d);
-                                     message.success(editing?.noticeId ? '修改成功' : '新增成功');
-                                     setOpen(false);
-                                     ref.current?.reload();
-                                     return true;
-                                 }}><ProFormText name="noticeTitle" label="公告标题" colProps={{span: 12}}
+        <ModalForm<NoticeFormValues> title={editing?.noticeId ? '修改公告' : '添加公告'} open={open}
+                                     initialValues={editing ? {...editing, showTitle: editing.showTitle !== '0'} : undefined}
+                                     modalProps={{destroyOnHidden: true, width: 800, onCancel: () => setOpen(false)}} grid
+                                     onFinish={async (v) => {
+                                         const d: NoticeRecord = {...editing, ...v, showTitle: v.showTitle ? '1' : '0'};
+                                         editing?.noticeId ? await updateNotice(d) : await addNotice(d);
+                                         message.success(editing?.noticeId ? '修改成功' : '新增成功');
+                                         setOpen(false);
+                                         ref.current?.reload();
+                                         return true;
+                                     }}><ProFormText name="noticeTitle" label="公告标题" colProps={{span: 12}}
                                                  rules={[{required: true}]}/><ProFormSelect name="noticeType"
                                                                                             label="公告类型"
                                                                                             colProps={{span: 12}}
                                                                                             options={typeDict.options}
                                                                                             rules={[{required: true}]}/><ProFormRadio.Group
-            name="status" label="状态" colProps={{span: 24}} options={statusDict.options}/><ProFormItem
+            name="status" label="状态" colProps={{span: 24}} options={statusDict.options}/><ProFormCheckbox
+            name="showTitle" label="是否显示标题" colProps={{span: 24}} valuePropName="checked"
+            tooltip="勾选后，小程序首页公告轮播会显示该公告标题"/><ProFormItem
             name="coverImage" label="封面图" colProps={{span: 24}}><ImageUpload size={96} fit="cover"
                                                                                emptyText="暂无封面" clearable
                                                                                maxSizeMB={5}

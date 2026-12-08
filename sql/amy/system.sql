@@ -163,7 +163,8 @@ create table sys_notice
     update_by      varchar(64) default ''  null comment '更新者',
     update_time    datetime                null comment '更新时间',
     remark         varchar(255)            null comment '备注',
-    cover_image    varchar(500)            null comment '封面图资源key'
+    cover_image    varchar(500)            null comment '封面图资源key',
+    show_title     char        default '1' null comment '是否在小程序首页轮播显示标题（0否 1是）'
 )
     comment '通知公告表';
 

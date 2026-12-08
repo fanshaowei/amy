@@ -246,6 +246,8 @@ export interface NoticeItem {
   noticeType: string
   /** 封面图展示地址（接口适配层已解析；未设置时为空串） */
   coverImage?: string
+  /** 是否在首页轮播显示标题（0否 1是；未返回时按显示处理） */
+  showTitle?: string
   /** 发布时间 yyyy-MM-dd HH:mm:ss */
   createTime: string
 }

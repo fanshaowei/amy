@@ -32,6 +32,9 @@ public class SysNotice extends BaseEntity
     /** 封面图（文件资源 key） */
     private String coverImage;
 
+    /** 是否在小程序首页轮播显示标题（0否 1是） */
+    private String showTitle;
+
     /** 公告状态（0正常 1关闭） */
     private String status;
 
@@ -92,6 +95,16 @@ public class SysNotice extends BaseEntity
         return coverImage;
     }
 
+    public void setShowTitle(String showTitle)
+    {
+        this.showTitle = showTitle;
+    }
+
+    public String getShowTitle()
+    {
+        return showTitle;
+    }
+
     public void setStatus(String status)
     {
         this.status = status;
@@ -120,6 +133,7 @@ public class SysNotice extends BaseEntity
             .append("noticeType", getNoticeType())
             .append("noticeContent", getNoticeContent())
             .append("coverImage", getCoverImage())
+            .append("showTitle", getShowTitle())
             .append("status", getStatus())
             .append("createBy", getCreateBy())
             .append("createTime", getCreateTime())

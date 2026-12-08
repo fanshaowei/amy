@@ -36,6 +36,9 @@ public class MinaNotice implements Serializable {
     /** 封面图（文件资源 key，展示地址由小程序端解析） */
     private String coverImage;
 
+    /** 是否在小程序首页轮播显示标题（0否 1是） */
+    private String showTitle;
+
     /** 公告内容（longblob，需自行按 UTF-8 转 String） */
     private byte[] noticeContent;
 
