@@ -19,7 +19,8 @@ import java.util.regex.Pattern;
  * <ul>
  *   <li>身份证：18 位，含 ISO 7064:1983 MOD 11-2 校验位；兼容 15 位老身份证（无校验位）。</li>
  *   <li>护照：1~2 位字母 + 6~10 位数字，覆盖中国电子/普通/外交/公务护照（E/G/D/P/EA 等）。</li>
- *   <li>港澳通行证：C/W 开头（内地居民往来港澳）+ 8 位数字；H/M 开头（港澳居民来往内地，即回乡证）同样放行。</li>
+ *   <li>港澳通行证：旧版 C/W/H/M + 8 位数字；新版（2018-12-03 起签发的电子往来港澳通行证）
+ *   为 C + 1 位字母（I/O 除外）+ 7 位数字，总长 9 位。回乡证 H/M + 8 位数字保持兼容。</li>
  *   <li>台湾通行证：8 位数字，或 T + 8 位数字（含台胞证）。</li>
  *   <li>军官证：<b>无全国统一编码规则</b>，各军区/军种格式不一，只能做宽松校验（中文/字母/数字，长度 4~20）。</li>
  * </ul>
@@ -42,8 +43,17 @@ public class IdVerifyUtil {
     /** 护照：1~2 位字母 + 6~10 位数字 */
     private static final Pattern PASSPORT = Pattern.compile("^[A-Za-z]{1,2}\\d{6,10}$");
 
-    /** 港澳通行证：C/W/H/M + 8 位数字 */
-    private static final Pattern HONGKONG_MACAO_PASS = Pattern.compile("^[CWHM]\\d{8}$");
+    /**
+     * 港澳通行证：兼容新旧两版，总长均为 9 位。
+     * <ul>
+     *   <li>旧版电子往来港澳通行证 / 回乡证：C/W/H/M + 8 位数字。</li>
+     *   <li>新版电子往来港澳通行证（2018-12-03 起签发）：C + 1 位字母（I/O 除外）+ 7 位数字。
+     *       第二位是顺序使用的英文字母，国家移民管理局明确排除 I、O 以免与数字 1、0 混淆。
+     *       如 CF4398362 即新版格式。原正则只认旧版，导致这类号被误判为格式错误。</li>
+     * </ul>
+     */
+    private static final Pattern HONGKONG_MACAO_PASS =
+            Pattern.compile("^[CWHM]\\d{8}$|^C[A-HJ-NP-Za-hj-np-z]\\d{7}$");
 
     /** 台湾通行证：8 位数字，或 T + 8 位数字 */
     private static final Pattern TAIWAN_PASS = Pattern.compile("^[Tt]?\\d{8}$");
