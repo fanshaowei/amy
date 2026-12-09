@@ -3,6 +3,10 @@ file:
     # domain: http://amy.we-link.com.cn
     path: /www/wwwroot/uploadPath
     prefix: /upload/amy/statics
+    # 历史头像只读兼容：旧 key 前缀 + 同机旧目录（线上 Nacos 同步这两项即可生效）
+    # 上传/删除仍只使用 file.prefix，legacy 配置只增加只读静态映射
+    legacy-prefixes: /upload
+    legacy-path: /Users/fantasyfan/opt/amy/uploadOld
 
 # FastDFS配置
 fdfs:
