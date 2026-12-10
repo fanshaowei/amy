@@ -171,7 +171,7 @@ export default function LoginPage() {
           </div>
         </LoginForm>
       </div>
-      <footer className={styles.footer}>Copyright © 2018-2026 RuoYi. All Rights Reserved.</footer>
+      <footer className={styles.footer}>Copyright © 2026 广州天奕旅游科技有限公司. All Rights Reserved. <a href="https://beian.miit.gov.cn">粤ICP备2026115197号-2</a></footer>
     </div>
   );
 }
