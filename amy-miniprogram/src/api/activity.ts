@@ -26,6 +26,8 @@ interface MinaHomePageProjectResp {
   reservationStatus: number
   travelerCount: number
   reservationStaySecond: number
+  reservationCount: number
+  totalNum: number
 }
 
 /** 默认下单倒计时（秒），后端未配置时兜底 */
@@ -40,6 +42,7 @@ let cachedInfoProjectId = 0
 let cachedInfo: ReservationInfo | null = null
 
 function toActivity(raw: MinaHomePageProjectResp): Activity {
+  
   return {
     projectId: raw.projectId,
     projectName: raw.projectName || '',
@@ -54,6 +57,8 @@ function toActivity(raw: MinaHomePageProjectResp): Activity {
     reservationStatus: raw.reservationStatus || 1,
     travelerCount: raw.travelerCount || 0,
     reservationStaySecond: raw.reservationStaySecond || DEFAULT_STAY_SECOND,
+    reservationCount: raw.reservationCount||0,
+    totalNum: (new Date(raw.reservationStartDate + ' ' + raw.reservationEndTime).getTime() - new Date(raw.reservationStartDate + ' ' + raw.reservationStartTime).getTime())/1800000 * raw.reservationCount
   }
 }
 
@@ -89,6 +94,7 @@ export async function getReservationInfo(projectId: number): Promise<Reservation
   cachedInfo = {
     reservationNotes: resolveRichText(info?.reservationNotes),
     reservationDetails: info?.reservationDetails || [],
+    reservationCount: info?.reservationCount||0
   }
   return cachedInfo
 }
@@ -113,11 +119,14 @@ export async function getActivityDetail(projectId: number): Promise<Activity> {
   const base = await findProject(projectId)
 
   const details = info.reservationDetails || []
+  
   const times = (details[0]?.reservationTimeDetails || []).map((item) => item.reservationTime)
   const intervalMinutes = slotIntervalMinutes(times) || DEFAULT_INTERVAL_MINUTES
-  const perSlotCount = times.length
-    ? Math.round(base.totalReservationCount / times.length)
-    : base.totalReservationCount
+  let per = info.reservationCount
+  console.log(info)
+  debugger
+  base.totalReservationCount = times.length * per
+  const perSlotCount = per|| base.totalReservationCount
 
   return {
     ...base,
