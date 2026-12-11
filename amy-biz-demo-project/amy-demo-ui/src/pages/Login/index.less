@@ -1,0 +1,163 @@
+@form-width: 400px;
+
+// 与登录背景图一致的水墨绿（青瓷绿）。
+// 注意：卡片内的组件主色已统一由 Login 页的 ConfigProvider token（colorPrimary）驱动，
+// 这里只在「token 管不到的地方」使用（原生 <a>、自定义验证码容器等）。
+@ink-green: #4f7d6d;
+@ink-green-hover: #3f6a5b;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 24px;
+  // 水墨孔雀背景 + 轻微白色薄雾，保证表单可读性
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.1) 100%),
+    url('../../assets/images/login-bg/login-bg.jpg') no-repeat center / cover;
+}
+
+.container {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  padding-right: 10%;
+  animation: fadeInUp 0.5s ease-out;
+
+  // 去掉副标题后，标题与表单之间补回间距
+  :global(.ant-pro-form-login-top) {
+    margin-bottom: 36px;
+  }
+
+  // 标题前的品牌徽记：组件默认 44px，圆形比 33px 方块字高出一圈、顶部会探出约 5px，
+  // 看着像「高出一个头」。收到 34px（与侧边栏 logo 同尺寸）+ 下压 2px，
+  // 让圆的上下缘与文字墨迹齐平；align-self:center 固定垂直基准，避免依赖组件默认对齐。
+  // 徽记本身是圆形透明 PNG，用 drop-shadow 跟随轮廓而非方形投影
+  :global(.ant-pro-form-login-logo) {
+    width: 34px;
+    height: 34px;
+    align-self: center;
+    transform: translateY(2px);
+    margin-inline-end: 12px;
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      filter: drop-shadow(0 2px 5px rgba(16, 31, 63, 0.2));
+    }
+  }
+
+  // 抵消 LoginForm 组件自带的 flex:1（会撑满整行导致内部 margin auto 居中），
+  // 让父容器的 flex-end 右对齐真正生效；并加白色卡片背景突出
+  :global(.ant-pro-form-login-container) {
+    flex: 0 0 auto;
+    width: @form-width;
+    height: auto;
+    padding-inline: 0;
+    padding: 36px 32px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.14);
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.inputIcon {
+  color: #8c8c8c;
+}
+
+// 验证码用 Input.addonAfter 的标准组合：去掉 antd 给 addon 加的默认内边距，
+// 让验证码图铺满附加区（点击图片即可刷新）
+// 用外层自有容器做祖先选择器，不依赖 ProFormText 的 className 落到哪一层
+.captchaItem {
+  :global(.ant-input-group-addon) {
+    padding: 0;
+    background: transparent;
+    border: none;
+  }
+}
+
+.captchaAddon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 112px;
+  height: 38px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #fafafa;
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+  transition: border-color 0.3s;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &:hover {
+    border-color: @ink-green;
+  }
+}
+
+.formOptions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  margin-bottom: 24px;
+}
+
+/**
+ * 原生 <a> 不受 ConfigProvider token 控制，这里改用 SystemThemeProvider 注入的
+ * 全局 CSS 变量，使其跟随系统样式里配置的链接色（回退值保留水墨绿，兼容变量未注入时）。
+ */
+.forgotLink {
+  color: var(--amy-color-link, @ink-green);
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.3s;
+
+  &:hover {
+    color: var(--amy-color-link-hover, @ink-green-hover);
+  }
+}
+
+.footer {
+  margin-top: 24px;
+  color: #8c8c8c;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 576px) {
+  .page {
+    padding: 16px;
+  }
+
+  // 窄屏下登录卡片回到居中，避免贴边
+  .container {
+    justify-content: center;
+    padding-right: 0;
+  }
+
+  .captchaAddon {
+    width: 96px;
+  }
+}
