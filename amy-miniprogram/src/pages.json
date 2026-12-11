@@ -73,6 +73,14 @@
       }
     },
     {
+      "path": "pages/agreement/index",
+      "style": {
+        "navigationBarTitleText": "用户协议",
+        "navigationBarBackgroundColor": "#EAF3EE",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
       "path": "pages/scan/index",
       "style": {
         "navigationBarTitleText": "扫码核销",

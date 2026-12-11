@@ -133,6 +133,7 @@ public class MinaAppService {
                             .projectId(project.getProjectId())
                             .projectName(project.getProjectName())
                             .coverArtUrl(project.getCoverArtUrl())
+                            .reservationCount(project.getReservationCount())
                             .reservationStartDate(reservationStartDate)
                             .reservationEndDate(reservationEndDate)
                             .reservationStartTime(reservationStartTime)
@@ -193,6 +194,7 @@ public class MinaAppService {
         MinaProjectReservationInfoResp resp = MinaProjectReservationInfoResp.builder()
                 .reservationNotes(project.getReservationNotes())
                 .reservationDetails(new LinkedList<>())
+                .reservationCount(project.getReservationCount())
                 .build();
 
         Date todayStart = DateUtils.toDate(LocalDate.now());

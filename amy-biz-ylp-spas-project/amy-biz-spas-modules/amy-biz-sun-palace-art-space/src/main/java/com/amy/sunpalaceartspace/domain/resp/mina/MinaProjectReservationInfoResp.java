@@ -17,6 +17,8 @@ import java.util.List;
 public class MinaProjectReservationInfoResp {
     /** 预约须知（富文本） */
     private String reservationNotes;
+    /** 预约人数（每个时间段可预约的人数） */
+    private Integer reservationCount;
 
     private List<ReservationDetails> reservationDetails;
 

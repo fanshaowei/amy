@@ -36,6 +36,9 @@ public class MinaHomePageProjectResp {
 
     /** 剩余号数 **/
     private Integer remainingReservationCount;
+    
+    /** 预约人数（每个时间段可预约的人数） */
+    private Integer reservationCount;
 
     /** 总预约数 **/
     private Integer totalReservationCount;

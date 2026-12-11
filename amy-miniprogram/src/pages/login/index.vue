@@ -7,6 +7,17 @@ import ArtEmblem from '@/components/ArtEmblem.vue'
 
 const userStore = useUserStore()
 const loading = ref(false)
+/** 协议勾选状态：默认不勾选，勾选后才允许授权登录 */
+const agreed = ref(false)
+
+function toggleAgreed() {
+  agreed.value = !agreed.value
+}
+
+/** 跳转协议阅读页，type 区分用户协议与隐私政策 */
+function openAgreement(type: 'user' | 'privacy') {
+  uni.navigateTo({ url: `/pages/agreement/index?type=${type}` })
+}
 
 /**
  * 登录成功后统一回首页（不再按来源页 redirect 回跳）。
@@ -47,6 +58,10 @@ async function fetchWxCode(): Promise<string> {
  */
 async function onLogin() {
   if (loading.value) return
+  if (!agreed.value) {
+    uni.showToast({ title: '请先阅读并同意用户协议和隐私政策', icon: 'none' })
+    return
+  }
   loading.value = true
   try {
     const jsCode = await fetchWxCode()
@@ -75,7 +90,17 @@ async function onLogin() {
       {{ loading ? '登录中...' : '授权登录' }}
     </view>
     <view class="login__hint">无需填写资料，头像和昵称可稍后在「我的 → 编辑资料」设置</view>
-    <view class="login__tip">登录即表示同意《用户协议》和《隐私政策》</view>
+    <view class="login__agreement">
+      <view class="login__checkbox" :class="{ 'is-checked': agreed }" @tap="toggleAgreed">
+        <text v-if="agreed" class="login__checkmark">✓</text>
+      </view>
+      <view class="login__agreement-text">
+        <text>我已阅读并同意</text>
+        <text class="login__link" @tap="openAgreement('user')">《用户协议》</text>
+        <text>和</text>
+        <text class="login__link" @tap="openAgreement('privacy')">《隐私政策》</text>
+      </view>
+    </view>
   </view>
 </template>
 
@@ -146,11 +171,45 @@ async function onLogin() {
   margin-top: 24rpx;
   line-height: 1.6;
 }
-.login__tip {
-  text-align: center;
+.login__agreement {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 28rpx;
+  padding: 0 16rpx;
+}
+.login__checkbox {
+  width: 32rpx;
+  height: 32rpx;
+  margin-top: 3rpx;
+  flex-shrink: 0;
+  border-radius: 8rpx;
+  border: 2rpx solid rgba(21, 29, 51, 0.32);
+  background: rgba(255, 255, 255, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.login__checkbox.is-checked {
+  background: var(--spas-card-accent, #2e7d63);
+  border-color: var(--spas-card-accent, #2e7d63);
+}
+.login__checkmark {
+  color: #ffffff;
   font-size: 22rpx;
-  color: $art-text-dim;
-  margin-top: 20rpx;
-  line-height: 1.7;
+  font-weight: 700;
+  line-height: 1;
+}
+.login__agreement-text {
+  font-size: 22rpx;
+  line-height: 1.6;
+  color: $art-text;
+  padding-left: 10rpx;
+}
+.login__link {
+  color: var(--spas-card-accent, #2e7d63);
+  font-weight: 500;
+  margin: 0 2rpx;
 }
 </style>

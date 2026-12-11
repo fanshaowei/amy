@@ -98,6 +98,7 @@ export type UserType = 1 | 2
 
 /** 项目/活动（对应后端 MinaHomePageProjectResp） */
 export interface Activity {
+  reservationCount: number
   projectId: number
   projectName: string
   /** 封面图 */
@@ -178,6 +179,7 @@ export interface ReservationInfo {
   /** 预约须知 */
   reservationNotes: string
   reservationDetails: ReservationDateDetail[]
+  reservationCount: number
 }
 
 /** 预约记录（对应后端 ReservationOrderVO） */

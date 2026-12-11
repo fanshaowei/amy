@@ -22,7 +22,7 @@ const timeRange = computed(() =>
 )
 
 /** 号源总数与剩余号数均由后端下发 */
-const totalNum = computed(() => props.activity.totalReservationCount || 0)
+const totalNum = computed(() => props.activity.totalNum || 0)//computed(() => props.activity.totalReservationCount || 0)
 const remainNum = computed(() => Math.max(0, props.activity.remainingReservationCount || 0))
 const bookedNum = computed(() => Math.max(0, totalNum.value - remainNum.value))
 
