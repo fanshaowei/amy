@@ -193,6 +193,7 @@ public class MinaAppService {
         MinaProjectReservationInfoResp resp = MinaProjectReservationInfoResp.builder()
                 .reservationNotes(project.getReservationNotes())
                 .reservationDetails(new LinkedList<>())
+                .reservationCount(project.getReservationCount())
                 .build();
 
         Date todayStart = DateUtils.toDate(LocalDate.now());
