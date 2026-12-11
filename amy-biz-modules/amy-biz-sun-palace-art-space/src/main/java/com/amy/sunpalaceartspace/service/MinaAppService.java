@@ -133,6 +133,7 @@ public class MinaAppService {
                             .projectId(project.getProjectId())
                             .projectName(project.getProjectName())
                             .coverArtUrl(project.getCoverArtUrl())
+                            .reservationCount(project.getReservationCount())
                             .reservationStartDate(reservationStartDate)
                             .reservationEndDate(reservationEndDate)
                             .reservationStartTime(reservationStartTime)
