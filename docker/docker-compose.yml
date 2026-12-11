@@ -71,7 +71,7 @@ services:
   ruoyi-gateway:
     container_name: ruoyi-gateway
     build:
-      context: ./ruoyi/gateway
+      context: amy/gateway
       dockerfile: dockerfile
     ports:
       - "8080:8080"
@@ -82,7 +82,7 @@ services:
   ruoyi-auth:
     container_name: ruoyi-auth
     build:
-      context: ./ruoyi/auth
+      context: amy/auth
       dockerfile: dockerfile
     ports:
       - "9200:9200"
@@ -93,7 +93,7 @@ services:
   ruoyi-modules-system:
     container_name: ruoyi-modules-system
     build:
-      context: ./ruoyi/modules/system
+      context: amy/modules/system
       dockerfile: dockerfile
     ports:
       - "9201:9201"
@@ -106,7 +106,7 @@ services:
   ruoyi-modules-gen:
     container_name: ruoyi-modules-gen
     build:
-      context: ./ruoyi/modules/gen
+      context: amy/modules/gen
       dockerfile: dockerfile
     ports:
       - "9202:9202"
@@ -117,7 +117,7 @@ services:
   ruoyi-modules-job:
     container_name: ruoyi-modules-job
     build:
-      context: ./ruoyi/modules/job
+      context: amy/modules/job
       dockerfile: dockerfile
     ports:
       - "9203:9203"
@@ -128,7 +128,7 @@ services:
   ruoyi-modules-file:
     container_name: ruoyi-modules-file
     build:
-      context: ./ruoyi/modules/file
+      context: amy/modules/file
       dockerfile: dockerfile
     ports:
       - "9300:9300"
@@ -137,7 +137,7 @@ services:
   ruoyi-visual-monitor:
     container_name: ruoyi-visual-monitor
     build:
-      context: ./ruoyi/visual/monitor
+      context: amy/visual/monitor
       dockerfile: dockerfile
     ports:
       - "9100:9100"

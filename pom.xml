@@ -270,7 +270,7 @@
     </dependencyManagement>
 
     <modules>
-        <module>amy-modules</module>
+        <module>amy-common-modules</module>
         <module>amy-biz-ylp-spas-project/amy-biz-spas-modules</module>
     </modules>
     <packaging>pom</packaging>
