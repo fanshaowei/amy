@@ -7,7 +7,6 @@ import {
     ProFormSelect,
     ProFormSwitch,
     ProFormText,
-    ProFormTextArea,
     ProTable
 } from '@ant-design/pro-components';
 import type {ActionType, ProColumns} from '@ant-design/pro-components';
@@ -15,6 +14,7 @@ import {App, Drawer, Image, Modal, Tag, Typography} from 'antd';
 import {useRef, useState} from 'react';
 import {ImageUpload} from '@/components/ImageUpload';
 import {PermissionButton} from '@/components/PermissionButton';
+import {ProFormRichText} from '@/components/RichTextEditor';
 import {useDict} from '@/hooks/useDict';
 import {
     addNotice,
@@ -154,9 +154,8 @@ export default function NoticePage() {
             name="coverImage" label="封面图" colProps={{span: 24}}><ImageUpload size={96} fit="cover"
                                                                                emptyText="暂无封面" clearable
                                                                                maxSizeMB={5}
-                                                                               hint="建议 16:9 横图，不超过 5MB；留空则不设置封面"/></ProFormItem><ProFormTextArea
-            name="noticeContent" label="内容（HTML）" colProps={{span: 24}}
-            fieldProps={{rows: 12, showCount: true}}/></ModalForm>
+                                                                               hint="建议 16:9 横图，不超过 5MB；留空则不设置封面"/></ProFormItem><ProFormRichText name="noticeContent" label="内容" colProps={{span: 24}}
+                             placeholder="请输入公告内容"/></ModalForm>
         <Modal title={preview?.noticeTitle} open={Boolean(preview)} width={860} footer={null}
                onCancel={() => setPreview(undefined)}><Typography.Text
             type="secondary">{preview?.createBy} · {preview?.createTime}</Typography.Text>
