@@ -80,10 +80,11 @@ const noticeSwiperStyle = {
 async function loadNotice() {
   try {
     const list = await getNextDayReservations()
+    // 人数（右上角「X 人已约」）取自 noticeItems.length，必须展示接口返回的完整条数，
+    // 不能在这里 slice 截断——否则接口 60 条只会显示 50。列表轮播由 swiper 可见行数控制，无需另做数量限制。
     nextDayReservations.value = list
       .filter((item) => !!item.name)
       .sort((a, b) => (a.reservationTime || '').localeCompare(b.reservationTime || ''))
-      .slice(0, 50)
   } catch (e) {
     nextDayReservations.value = []
   }
