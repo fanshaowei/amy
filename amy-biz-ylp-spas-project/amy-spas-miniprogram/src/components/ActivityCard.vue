@@ -123,7 +123,11 @@ const handleBook = () => {
               <text class="stats__total">/ {{ totalNum }} 余号</text>
               <text class="stats__pct">{{ bookedPercent }}% 已约</text>
             </view>
-            <text class="stats__deadline">预约截止 {{ hmsToHm(activity.cutOffTime) }}</text>
+            <view class="stats__deadline">
+              <text>预约截止 {{ hmsToHm(activity.cutOffTime) }}</text>
+              <text class="stats__deadline-dot">·</text>
+              <text>次日放号 {{ hmsToHm(activity.reservationEndTime) }}</text>
+            </view>
           </view>
           <!-- 已约满 / 当天已截止时按钮仍可点：进详情页看当天各时段的不可预约状态；
                尚未放号时详情为空，按钮禁用，避免点进去看到空列表 -->
@@ -345,10 +349,19 @@ const handleBook = () => {
   margin-left: 4rpx;
 }
 .stats__deadline {
-  display: block;
+  /* 截止 + 次日放号并排一行：两处时间都是 HH:mm，宽度远小于按钮左侧的可用空间，
+   * nowrap 保证不会被挤断行；不新增行也就不会动到 480rpx 的卡片高度。 */
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8rpx;
   margin-top: 8rpx;
   font-size: 19rpx;
   color: rgba(21, 29, 51, 0.45);
+  white-space: nowrap;
+}
+.stats__deadline-dot {
+  color: rgba(21, 29, 51, 0.25);
 }
 
 .activity-card__btn {

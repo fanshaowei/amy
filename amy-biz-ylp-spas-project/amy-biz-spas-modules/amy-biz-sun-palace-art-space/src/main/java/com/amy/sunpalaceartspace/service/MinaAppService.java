@@ -753,6 +753,9 @@ public class MinaAppService {
     private static final String NOTICE_STATUS_NORMAL = "0";
     /** 公告列表单次返回上限，防止恶意传大 limit 拖库 */
     private static final int NOTICE_MAX_LIMIT = 50;
+    /** 「关于我们」公告：后台 sys_notice 的 title / type（1通知 2公告） */
+    private static final String NOTICE_TITLE_ABOUT_US = "AboutUs";
+    private static final String NOTICE_TYPE_ABOUT_US = "2";
 
     /**
      * 小程序公告列表：只取「正常」状态的公告，按发布时间倒序，不带正文
@@ -796,6 +799,33 @@ public class MinaAppService {
         if (notice == null || !NOTICE_STATUS_NORMAL.equals(notice.getStatus())) {
             throw new ServiceException("公告不存在或已关闭");
         }
+        return toNoticeDetailResp(notice);
+    }
+
+    /**
+     * 小程序「关于我们」：按「标题 AboutUs + 类型 2（公告）+ 正常状态」精确取一条，
+     * 正文 longblob 按 UTF-8 解码为 HTML 富文本，小程序端用 rich-text 渲染。
+     *
+     * <p>取最新一条（create_time / notice_id 倒序），避免后台误建多条时取到旧内容。</p>
+     *
+     * @return 关于我们内容
+     */
+    public MinaNoticeDetailResp getAboutUsNotice() {
+        List<MinaNotice> notices = minaNoticeMapper.selectList(new LambdaQueryWrapper<MinaNotice>()
+                .eq(MinaNotice::getNoticeTitle, NOTICE_TITLE_ABOUT_US)
+                .eq(MinaNotice::getNoticeType, NOTICE_TYPE_ABOUT_US)
+                .eq(MinaNotice::getStatus, NOTICE_STATUS_NORMAL)
+                .orderByDesc(MinaNotice::getCreateTime)
+                .orderByDesc(MinaNotice::getNoticeId)
+                .last("limit 1"));
+        if (notices.isEmpty()) {
+            throw new ServiceException("关于我们内容暂未配置");
+        }
+        return toNoticeDetailResp(notices.get(0));
+    }
+
+    /** 公告实体 -> 详情响应（longblob 正文按 UTF-8 解码为 HTML） */
+    private MinaNoticeDetailResp toNoticeDetailResp(MinaNotice notice) {
         String content = "";
         if (notice.getNoticeContent() != null) {
             content = new String(notice.getNoticeContent(), StandardCharsets.UTF_8);

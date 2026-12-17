@@ -326,4 +326,17 @@ public class MinaAppController extends BaseController {
     public R<MinaNoticeDetailResp> noticeDetail(@PathVariable("noticeId") @NotNull @Min(1) Long noticeId) {
         return R.ok(minaAppService.getMinaNoticeDetail(noticeId));
     }
+
+    /**
+     * 小程序「关于我们」（公开信息，游客可见）
+     *
+     * <p>取后台公告中标题为 AboutUs、类型为 2（公告）、状态正常的最新一条，
+     * 正文为 HTML 富文本，小程序端用 rich-text 渲染。</p>
+     *
+     * @return 关于我们内容
+     */
+    @GetMapping("/notice/about")
+    public R<MinaNoticeDetailResp> noticeAbout() {
+        return R.ok(minaAppService.getAboutUsNotice());
+    }
 }
