@@ -814,7 +814,6 @@ public class MinaAppService {
         List<MinaNotice> notices = minaNoticeMapper.selectList(new LambdaQueryWrapper<MinaNotice>()
                 .eq(MinaNotice::getNoticeTitle, NOTICE_TITLE_ABOUT_US)
                 .eq(MinaNotice::getNoticeType, NOTICE_TYPE_ABOUT_US)
-                .eq(MinaNotice::getStatus, NOTICE_STATUS_NORMAL)
                 .orderByDesc(MinaNotice::getCreateTime)
                 .orderByDesc(MinaNotice::getNoticeId)
                 .last("limit 1"));
