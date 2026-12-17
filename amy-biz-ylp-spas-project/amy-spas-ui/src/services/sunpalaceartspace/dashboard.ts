@@ -45,8 +45,8 @@ export interface DashboardStatistics {
     todayVerifyCount?: number;
     /** 今日取消量 */
     todayCancelCount?: number;
-    /** 昨日过期量（按预约日期统计，次日凌晨定时任务置为过期） */
-    yesterdayExpireCount?: number;
+    /** 今日过期量（按预约日期 reservation_time 统计：今日预约且已过期） */
+    todayExpireCount?: number;
     /** 明日预约人数（含随行） */
     tomorrowReservationUserCount?: number;
     /** 历史预约总人数（含随行） */

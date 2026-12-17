@@ -34,7 +34,7 @@ type StatKey =
     | 'todayReservationUserCount'
     | 'todayVerifyCount'
     | 'todayCancelCount'
-    | 'yesterdayExpireCount'
+    | 'todayExpireCount'
     | 'tomorrowReservationUserCount'
     | 'totalReservationUserCount'
     | 'todayNewUserCount'
@@ -66,7 +66,7 @@ interface StatItemConfig {
     cumulative?: boolean;
     /** 环比数据来源趋势 */
     trend?: TrendKey;
-    /** 环比取趋势倒数第几项，默认 1（昨日）；按预约日统计的「昨日」指标要取 2（前日） */
+    /** 环比取趋势倒数第几项作为对比基准（offset=0 今天、1 昨日）；卡片统计哪天，就取再往前一天 */
     trendOffset?: number;
 }
 
@@ -104,13 +104,12 @@ const ORDER_STAT_ITEMS: StatItemConfig[] = [
         trend: 'cancel'
     },
     {
-        key: 'yesterdayExpireCount',
-        label: '昨日过期订单',
+        key: 'todayExpireCount',
+        label: '今日过期订单',
         icon: <HourglassOutlined/>,
         color: '#f97316',
         background: '#fff2e8',
-        trend: 'expire',
-        trendOffset: 2
+        trend: 'expire'
     },
     {
         key: 'tomorrowReservationUserCount',

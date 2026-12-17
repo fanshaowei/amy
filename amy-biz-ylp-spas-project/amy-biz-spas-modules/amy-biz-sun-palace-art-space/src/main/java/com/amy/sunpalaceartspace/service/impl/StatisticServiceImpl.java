@@ -47,7 +47,6 @@ public class StatisticServiceImpl implements IStatisticService {
         // 卡片附带的默认趋势 = [today-29, today]
         LocalDate trendStart = today.minusDays(29);
 
-        Date yesterdayStart = startOfDay(today.minusDays(1));
         Date todayStart = startOfDay(today);
         Date tomorrowStart = startOfDay(tomorrow);
         Date dayAfterTomorrowStart = startOfDay(dayAfterTomorrow);
@@ -58,7 +57,7 @@ public class StatisticServiceImpl implements IStatisticService {
         resp.setTodayReservationUserCount(statisticMapper.selectTodayReservationUserCount(todayStart, tomorrowStart));
         resp.setTodayVerifyCount(statisticMapper.selectTodayVerifyCount(todayStart, tomorrowStart));
         resp.setTodayCancelCount(statisticMapper.selectTodayCancelCount(todayStart, tomorrowStart));
-        resp.setYesterdayExpireCount(statisticMapper.selectYesterdayExpireCount(yesterdayStart, todayStart));
+        resp.setTodayExpireCount(statisticMapper.selectTodayExpireCount(todayStart, tomorrowStart));
         resp.setTomorrowReservationUserCount(statisticMapper.selectTomorrowReservationUserCount(tomorrowStart, dayAfterTomorrowStart));
         resp.setTotalReservationUserCount(statisticMapper.selectTotalReservationUserCount());
         resp.setLast30DaysReservationTrend(fillReservationTrend(

@@ -81,13 +81,13 @@
     </select>
 
     <!--
-        昨日过期订单量。
-        定时任务在次日凌晨把前一天未核销的订单置为 reservation_status=2，只更新 update_time、
-        不写 cancel_time，所以「昨日过期」按预约日期统计：reservation_time 落在昨日且状态为已过期。
-        口径与近30天趋势 reserve_expire_cnt 一致，卡片环比才不会错位；
-        同时 reservation_time 上有 (del_flag, reservation_time) 索引，比按 update_time 过滤更快。
+        今日过期订单量（按预约日期统计）。
+        reservation_time 是预约时段起点，按它落在今日过滤，统计「今日预约的订单中有多少已过期」。
+        状态由定时任务按项目时段结束后置为 reservation_status=2（expireUnVerifyOrderSet 写
+        update_time = now()，不写 cancel_time），所以这里不依赖 update_time / cancel_time。
+        口径与近30天趋势 reserve_expire_cnt 一致，卡片环比不会错位。
     -->
-    <select id="selectYesterdayExpireCount" resultType="java.lang.Long">
+    <select id="selectTodayExpireCount" resultType="java.lang.Long">
         select count(*)
         from biz_spas_reservation_order
         where del_flag = '0'

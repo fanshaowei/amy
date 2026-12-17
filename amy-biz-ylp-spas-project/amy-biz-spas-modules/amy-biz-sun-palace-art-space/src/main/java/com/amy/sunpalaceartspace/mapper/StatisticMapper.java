@@ -60,13 +60,13 @@ public interface StatisticMapper {
     Long selectTodayCancelCount(@Param("start") Date start, @Param("end") Date end);
 
     /**
-     * 昨日过期订单量（按预约日期统计：reservation_time 落在昨日且状态为已过期）
+     * 今日过期订单量（按预约日期统计：reservation_time 落在今日且状态为已过期）
      *
-     * @param start 昨日 00:00:00（含）
-     * @param end   今日 00:00:00（不含）
+     * @param start 今日 00:00:00（含）
+     * @param end   次日 00:00:00（不含）
      * @return 数量
      */
-    Long selectYesterdayExpireCount(@Param("start") Date start, @Param("end") Date end);
+    Long selectTodayExpireCount(@Param("start") Date start, @Param("end") Date end);
 
     /**
      * 明日预约人数（含随行，按 guests_num 求和；不含预约中/预约失败）

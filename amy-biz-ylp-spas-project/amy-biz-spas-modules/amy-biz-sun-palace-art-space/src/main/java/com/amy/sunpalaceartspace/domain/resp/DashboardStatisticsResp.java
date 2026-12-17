@@ -26,8 +26,8 @@ public class DashboardStatisticsResp {
     /** 今日取消订单量 */
     private Long todayCancelCount;
 
-    /** 昨日过期订单量（按预约日期统计，次日凌晨定时任务置为过期） */
-    private Long yesterdayExpireCount;
+    /** 今日过期订单量（按预约日期 reservation_time 统计：今日预约且状态为已过期） */
+    private Long todayExpireCount;
 
     /** 明日预约人数（含随行，按 guests_num 求和） */
     private Long tomorrowReservationUserCount;
