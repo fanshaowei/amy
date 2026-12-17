@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.amy.sunpalaceartspace.mapper.MiniStyleConfigMapper">
+
+    <!-- sys_config 是若依系统参数表：无 del_flag，config_key 也没有唯一索引，
+         所以更新走「先查主键再 update」，不能用 ON DUPLICATE KEY。 -->
+
+    <select id="selectConfigValue" resultType="java.lang.String">
+        select config_value
+          from sys_config
+         where config_key = #{configKey}
+         limit 1
+    </select>
+
+    <select id="selectConfigId" resultType="java.lang.Long">
+        select config_id
+          from sys_config
+         where config_key = #{configKey}
+         limit 1
+    </select>
+
+    <update id="updateConfigValue">
+        update sys_config
+           set config_value = #{configValue},
+               update_by    = #{updateBy},
+               update_time  = now()
+         where config_id = #{configId}
+    </update>
+
+    <insert id="insertConfig">
+        insert into sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
+        values ('小程序主题样式', #{configKey}, #{configValue}, 'Y', #{updateBy}, now(),
+                '小程序主题配置（主题色/渐变色/导航栏/tabBar）')
+    </insert>
+
+</mapper>

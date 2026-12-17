@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.amy.sunpalaceartspace.mapper.ReservationOrderMapper">
+
+    <resultMap type="com.amy.sunpalaceartspace.domain.vo.ReservationOrderVO" id="ReservationOrderResult">
+        <id property="reservationOrderId" column="reservation_order_id"/>
+        <result property="reservationNum" column="reservation_num"/>
+        <result property="projectId" column="project_id"/>
+        <result property="projectName" column="project_name"/>
+        <result property="reservationUserId" column="reservation_user_id"/>
+        <result property="reservationUserName" column="reservation_user_name"/>
+        <result property="name" column="name"/>
+        <result property="phone" column="phone"/>
+        <result property="idType" column="id_type"/>
+        <result property="idNum" column="id_num"/>
+        <result property="guestsNum" column="guests_num"/>
+        <result property="reservationTime" column="reservation_time"/>
+        <result property="reservationStatus" column="reservation_status"/>
+        <result property="statusMsg" column="status_msg"/>
+        <result property="verifyBy" column="verify_by"/>
+        <result property="verifyTime" column="verify_time"/>
+        <result property="cancelTime" column="cancel_time"/>
+        <result property="orderSource" column="order_source"/>
+        <result property="createTime" column="create_time"/>
+        <!-- comp_users 是 List<String>，列存 JSON 数组字符串，必须带 typeHandler 才能正确映射到 VO 字段 -->
+        <result property="compUsers" column="comp_users"
+                typeHandler="com.amy.sunpalaceartspace.config.StringListJsonTypeHandler"/>
+    </resultMap>
+
+    <resultMap type="com.amy.sunpalaceartspace.domain.vo.ReservationOrderStatisticVO" id="ReservationOrderStatisticResult">
+        <result property="projectId" column="project_id"/>
+        <result property="reservationDate" column="reservation_date"/>
+        <result property="count" column="cnt"/>
+    </resultMap>
+
+    <sql id="selectReservationOrderVo">
+        select r.reservation_order_id,
+               r.reservation_num,
+               r.project_id,
+               p.project_name,
+               r.reservation_user_id,
+               u.name                 as reservation_user_name,
+               r.name,
+               r.phone,
+               r.id_type,
+               r.id_num,
+               r.guests_num,
+               r.reservation_time,
+               r.reservation_status + 0 as reservation_status,
+               r.status_msg,
+               r.verify_by,
+               r.verify_time,
+               r.cancel_time,
+               r.order_source,
+               r.comp_users,
+               r.create_time
+        from biz_spas_reservation_order r
+        left join biz_spas_projects p on p.project_id = r.project_id and p.del_flag = '0'
+        left join biz_spas_reservation_user u on u.reservation_user_id = r.reservation_user_id and u.del_flag = '0'
+    </sql>
+
+    <!-- 列表查询条件：统一通过 @Param("entity") 传入，供分页 / 导出两个 select 复用 -->
+    <sql id="selectReservationOrderWhere">
+        where r.del_flag = '0'
+        <if test="entity.reservationNum != null and entity.reservationNum != ''">
+            and r.reservation_num like concat('%', #{entity.reservationNum}, '%')
+        </if>
+        <if test="entity.projectId != null">
+            and r.project_id = #{entity.projectId}
+        </if>
+        <!-- 预约项目「按名称模糊查」：前端 ProTable 该列传 projectName，条件落在 LEFT JOIN 的项目表上。
+             concat 只作用在参数上，不对列套函数；放在公共 where 中，列表分页与导出自动同口径。 -->
+        <if test="entity.projectName != null and entity.projectName != ''">
+            and p.project_name like concat('%', #{entity.projectName}, '%')
+        </if>
+        <if test="entity.name != null and entity.name != ''">
+            and r.name like concat('%', #{entity.name}, '%')
+        </if>
+        <if test="entity.phone != null and entity.phone != ''">
+            and r.phone like concat('%', #{entity.phone}, '%')
+        </if>
+        <if test="entity.reservationStatus != null">
+            and r.reservation_status = #{entity.reservationStatus}
+        </if>
+        <if test="entity.reservationUserId != null and entity.reservationUserId != ''">
+            and r.reservation_user_id = #{entity.reservationUserId}
+        </if>
+        <if test="entity.reservationTime != null">
+            and r.reservation_time &gt;= #{entity.reservationTime}
+            and r.reservation_time &lt; date_add(#{entity.reservationTime}, interval 1 day)
+        </if>
+        <!-- 数据权限（由 @DataScope 切面写入 entity.params.dataScope） -->
+        <if test="entity.params != null and entity.params.dataScope != null and entity.params.dataScope != ''">
+            ${entity.params.dataScope}
+        </if>
+    </sql>
+
+    <!--
+        预约总人数（预约人本人 + 随行）：guests_num 已是总人数，必须 sum 求和。
+        口径与顶部状态统计卡一致：只统计四种常规状态，排除预约中(4)/预约失败(-1)。
+        历史数据 guests_num 为 null 时兜底按预约人本人 1 人计。
+    -->
+    <select id="selectReservationUserCount" resultType="java.lang.Long">
+        select ifnull(sum(ifnull(guests_num, 1)), 0)
+        from biz_spas_reservation_order
+        where del_flag = '0'
+          and reservation_status in ('0', '1', '2', '3')
+    </select>
+
+    <!--
+        分页列表：第一个参数是 MP 的 Page 对象，由 PaginationInnerInterceptor 自动改写 SQL
+        完成 count + limit，本处【不要】写 limit。
+    -->
+    <select id="selectReservationOrderList" resultMap="ReservationOrderResult">
+        <include refid="selectReservationOrderVo"/>
+        <include refid="selectReservationOrderWhere"/>
+        order by r.create_time desc
+    </select>
+
+    <!-- 导出列表：不分页，独立 select，不与分页方法复用 -->
+    <select id="selectReservationOrderExportList" resultMap="ReservationOrderResult">
+        <include refid="selectReservationOrderVo"/>
+        <include refid="selectReservationOrderWhere"/>
+        order by r.create_time desc
+    </select>
+
+    <select id="selectReservationOrderById" parameterType="Long" resultMap="ReservationOrderResult">
+        <include refid="selectReservationOrderVo"/>
+        where r.reservation_order_id = #{reservationOrderId} and r.del_flag = '0'
+    </select>
+
+    <!-- 按预约单号查询（含项目名称），供小程序预约详情接口使用 -->
+    <select id="selectReservationOrderVoByNum" resultMap="ReservationOrderResult">
+        <include refid="selectReservationOrderVo"/>
+        where r.reservation_num = #{orderNum} and r.del_flag = '0'
+    </select>
+
+    <!-- 按预约时间（日期）统计各时间段的预约订单数 -->
+    <select id="selectReservationOrderStatisticByDate"
+            parameterType="com.amy.sunpalaceartspace.domain.criteria.ReservationOrderStatisticCriteria"
+            resultMap="ReservationOrderStatisticResult">
+        select
+            r.project_id as project_id,
+            date_format(r.reservation_time, '%Y-%m-%d') as reservation_date,
+            count(*) as cnt
+        from biz_spas_reservation_order r
+        where r.del_flag = '0'
+        <if test="projectId != null">
+            and r.project_id = #{projectId}
+        </if>
+        <if test="reservationTimeStart != null">
+            and r.reservation_time &gt;= #{reservationTimeStart}
+        </if>
+        <if test="reservationTimeEnd != null">
+            and r.reservation_time &lt;= #{reservationTimeEnd}
+        </if>
+        group by r.project_id, date_format(r.reservation_time, '%Y-%m-%d')
+        order by project_id asc, reservation_date asc
+    </select>
+
+    <resultMap type="com.amy.sunpalaceartspace.domain.vo.ReservationOrderStatisticByTimeVO" id="ReservationOrderStatisticByTimeResult">
+        <result property="projectId" column="project_id"/>
+        <result property="reservationDate" column="reservation_date"/>
+        <result property="reservationTime" column="reservation_time_label"/>
+        <result property="count" column="cnt"/>
+    </resultMap>
+
+    <!-- 按预约时间（日期+时间段）统计各时间段的预约订单数 -->
+    <select id="selectReservationOrderStatisticByTime"
+            parameterType="com.amy.sunpalaceartspace.domain.criteria.ReservationOrderStatisticCriteria"
+            resultMap="ReservationOrderStatisticByTimeResult">
+        select
+            r.project_id as project_id,
+            date_format(r.reservation_time, '%Y-%m-%d') as reservation_date,
+            date_format(r.reservation_time, '%H:%i:%s') as reservation_time_label,
+            count(*) as cnt
+        from biz_spas_reservation_order r
+        where r.del_flag = '0'
+        <if test="projectId != null">
+            and r.project_id = #{projectId}
+        </if>
+        <if test="reservationTimeStart != null">
+            and r.reservation_time &gt;= #{reservationTimeStart}
+        </if>
+        <if test="reservationTimeEnd != null">
+            and r.reservation_time &lt;= #{reservationTimeEnd}
+        </if>
+        group by r.project_id, date_format(r.reservation_time, '%Y-%m-%d'), date_format(r.reservation_time, '%H:%i:%s')
+        order by project_id asc, reservation_date asc, reservation_time_label asc
+    </select>
+
+    <resultMap type="com.amy.sunpalaceartspace.domain.vo.ReservationOrderStatisticByProjectVO" id="ReservationOrderStatisticByProjectResult">
+        <result property="projectId" column="project_id"/>
+        <result property="count" column="cnt"/>
+    </resultMap>
+
+    <!-- 按项目分组统计预约订单总数（按日期时间范围） -->
+    <select id="selectReservationOrderStatisticByProject"
+            parameterType="com.amy.sunpalaceartspace.domain.criteria.ReservationOrderStatisticCriteria"
+            resultMap="ReservationOrderStatisticByProjectResult">
+        select
+            r.project_id as project_id,
+            count(*) as cnt
+        from biz_spas_reservation_order r
+        where r.del_flag = '0'
+        <if test="projectId != null">
+            and r.project_id = #{projectId}
+        </if>
+        <if test="reservationTimeStart != null">
+            and r.reservation_time &gt;= #{reservationTimeStart}
+        </if>
+        <if test="reservationTimeEnd != null">
+            and r.reservation_time &lt;= #{reservationTimeEnd}
+        </if>
+        group by r.project_id
+        order by project_id asc
+    </select>
+
+    <!--
+        小程序「预约动态」：按生效放号库存（status=1）推导出的「项目 + 日期」范围查订单。
+        每个 scope 用裸列半开区间 [startTime, endTime)，不对 reservation_time 套函数，
+        保证 (project_id, reservation_time) 上的范围索引可用。
+        注意：scopes 必须非空；空集合由 Service 层拦截，否则 foreach 为空会拼出非法 SQL。
+    -->
+    <select id="selectReservationOrdersByStockScopes" resultMap="ReservationOrderResult">
+        <include refid="selectReservationOrderVo"/>
+        where r.del_flag = '0' and r.reservation_status in ('0', '1','2','3')
+          and (
+            <foreach collection="scopes" item="scope" separator=" OR ">
+                (r.project_id = #{scope.projectId}
+                 and r.reservation_time &gt;= #{scope.startTime}
+                 and r.reservation_time &lt; #{scope.endTime})
+            </foreach>
+          )
+        order by r.reservation_time asc, r.project_id asc
+    </select>
+
+    <!--
+        过期结算的公共 set 子句：只改状态字段，不动核销信息（verify_by / verify_time）
+        status_msg 与前端「已过期」文案一致，便于列表/小程序直接展示原因
+    -->
+    <sql id="expireUnVerifyOrderSet">
+        set reservation_status = '2',
+            status_msg = '已过期',
+            update_time = now(),
+            update_by = 'system'
+    </sql>
+
+    <!--
+        按项目把「时段已结束」的待核销订单置为已过期。
+
+        cutoffTime = 当前时刻（截断到分钟）- 该项目时段时长，由 Service 逐项目算好后传入；
+        reservation_time 是时段【起点】，起点 <= cutoffTime 等价于「起点 + 时长 <= 当前时刻」，
+        即该时段已结束。例：11:00 触发、时长 30 分钟 → cutoff=10:30 → 10:30 及更早的时段全部过期。
+
+        索引：reservation_status='0' + reservation_time <= ? 均为裸列条件（组合索引
+        idx_order_del_status_verify / idx_order_del_project_time），不对列套函数。
+    -->
+    <update id="batchUpdateUnVerifyOrderToExpire">
+        update biz_spas_reservation_order
+        <include refid="expireUnVerifyOrderSet"/>
+        where del_flag = '0'
+          and reservation_status = '0'
+          and project_id = #{projectId}
+          and reservation_time &lt;= #{cutoffTime}
+    </update>
+
+    <!--
+        兜底：订单所属项目已被删除（软删 del_flag='1'）或库里查不到时，拿不到时段时长，
+        退回旧口径「跨天即过期」，避免这些订单永久停在待核销。
+        子查询只算「在用项目」，因此软删项目的订单会落进本兜底。
+        注意用 &lt; 今天 00:00，恰好 00:00 的订单仍交给主路径按时段时长判定。
+    -->
+    <update id="batchUpdateUnVerifyOrderToExpireOrphan">
+        update biz_spas_reservation_order
+        <include refid="expireUnVerifyOrderSet"/>
+        where del_flag = '0'
+          and reservation_status = '0'
+          and reservation_time &lt; #{dayStart}
+          and project_id not in (select project_id from biz_spas_projects where del_flag = '0')
+    </update>
+</mapper>

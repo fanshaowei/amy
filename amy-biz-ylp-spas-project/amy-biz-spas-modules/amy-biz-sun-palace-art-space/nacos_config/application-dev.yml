@@ -1,0 +1,42 @@
+spring:
+  jackson:
+    time-zone: Asia/Shanghai
+  autoconfigure:
+    exclude: com.alibaba.druid.spring.boot3.autoconfigure.DruidDataSourceAutoConfigure
+
+logging:
+  level:
+    com.amy: info
+
+token:
+  secret: U2FsdGVkX19hN2RkM290c21jV3R5aXp3YlFqT1B2c0d4Z7x8s9g0h1j2k3l4m5n6o7p8q9r0
+  
+# feign 配置
+feign:
+  sentinel:
+    enabled: true
+  okhttp:
+    enabled: true
+  httpclient:
+    enabled: false
+  client:
+    config:
+      default:
+        connectTimeout: 10000
+        readTimeout: 10000
+  compression:
+    request:
+      enabled: true
+      min-request-size: 8192
+    response:
+      enabled: true
+
+# 暴露监控端点
+management:
+  tracing:
+    sampling:
+      probability: 0.1
+  endpoints:
+    web:
+      exposure:
+        include: '*'

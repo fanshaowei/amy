@@ -1,0 +1,45 @@
+[
+    {
+    "resource": "amy-biz-sun-palace-art-space", 
+    "count": 20, 
+    "intervalSec": 1, 
+    "paramItem": {
+      "parseStrategy": 0, 
+      "fieldName": null, 
+      "pattern": null, 
+      "matchStrategy": 0
+    }
+  },
+    {
+        "resource": "amy-auth",
+        "count": 1,
+        "grade": 1,
+        "limitApp": "default",
+        "strategy": 0,
+        "controlBehavior": 0
+    },
+	{
+        "resource": "amy-system",
+        "count": 1000,
+        "grade": 1,
+        "limitApp": "default",
+        "strategy": 0,
+        "controlBehavior": 0
+    },
+	{
+        "resource": "amy-gen",
+        "count": 200,
+        "grade": 1,
+        "limitApp": "default",
+        "strategy": 0,
+        "controlBehavior": 0
+    },
+	{
+        "resource": "amy-job",
+        "count": 300,
+        "grade": 1,
+        "limitApp": "default",
+        "strategy": 0,
+        "controlBehavior": 0
+    }
+]
