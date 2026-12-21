@@ -43,7 +43,7 @@ export interface DashboardStatistics {
     todayReservationUserCount?: number;
     /** 今日核销人数 */
     todayVerifyCount?: number;
-    /** 今日取消量 */
+    /** 今日取消量（按预约日期 reservation_time 统计：今日预约且已取消） */
     todayCancelCount?: number;
     /** 今日过期量（按预约日期 reservation_time 统计：今日预约且已过期） */
     todayExpireCount?: number;

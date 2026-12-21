@@ -23,7 +23,7 @@ public class DashboardStatisticsResp {
     /** 今日核销订单量 */
     private Long todayVerifyCount;
 
-    /** 今日取消订单量 */
+    /** 今日取消订单量（按预约日期 reservation_time 统计：今日预约且状态为已取消） */
     private Long todayCancelCount;
 
     /** 今日过期订单量（按预约日期 reservation_time 统计：今日预约且状态为已过期） */

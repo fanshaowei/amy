@@ -51,7 +51,7 @@ public interface StatisticMapper {
     Long selectTodayVerifyCount(@Param("start") Date start, @Param("end") Date end);
 
     /**
-     * 今日取消订单量（按 cancel_time 统计）
+     * 今日取消订单量（按预约日期统计：reservation_time 落在今日且状态为已取消）
      *
      * @param start 今日 00:00:00（含）
      * @param end   次日 00:00:00（不含）

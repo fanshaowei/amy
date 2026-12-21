@@ -70,14 +70,18 @@
           and verify_time &lt; #{end}
     </select>
 
-    <!-- 今日取消订单量 -->
+    <!--
+        今日取消订单量（按预约日期统计）。
+        reservation_time 是预约时段起点，按它落在今日过滤，统计「今日预约的订单中有多少已取消」。
+        口径与近30天趋势 reserve_cancel_cnt 一致，卡片环比不会错位。
+    -->
     <select id="selectTodayCancelCount" resultType="java.lang.Long">
         select count(*)
         from biz_spas_reservation_order
         where del_flag = '0'
-        and reservation_status = '3'
-        and cancel_time &gt;= #{start}
-        and cancel_time &lt; #{end}
+          and reservation_status = '3'
+          and reservation_time &gt;= #{start}
+          and reservation_time &lt; #{end}
     </select>
 
     <!--
