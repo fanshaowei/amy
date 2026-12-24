@@ -121,7 +121,7 @@ const handleBook = () => {
             <view class="stats__line">
               <text class="stats__num">{{ remainNum }}</text>
               <text class="stats__total">/ {{ totalNum }} 余号</text>
-              <text class="stats__pct">{{ bookedPercent }}% 已约</text>
+              <!-- <text class="stats__pct">{{ bookedPercent }}% 已约</text> -->
             </view>
             <view class="stats__deadline">
               <text>预约截止 {{ hmsToHm(activity.cutOffTime) }}</text>
