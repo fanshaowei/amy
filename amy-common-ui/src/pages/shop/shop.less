@@ -1,0 +1,226 @@
+/* 商城管理页面统一视觉：作用于 ShopPage 包裹的内容 */
+.shop-page {
+    --shop-primary: #4f7d6d;
+    min-height: 100%;
+    padding: 12px 16px 24px;
+    box-sizing: border-box;
+
+    /* 页头 */
+    .shop-page-hero {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 18px;
+        margin-bottom: 12px;
+        background: #fff;
+        border: 1px solid #e8ecf2;
+        border-radius: 12px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+
+        &::after {
+            content: '';
+            position: absolute;
+            right: -36px;
+            top: -84px;
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            background: radial-gradient(
+                circle,
+                color-mix(in srgb, var(--shop-primary) 12%, transparent) 0%,
+                transparent 70%
+            );
+            pointer-events: none;
+        }
+
+        &__icon {
+            position: relative;
+            z-index: 1;
+            width: 44px;
+            height: 44px;
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            font-size: 22px;
+        }
+
+        &__main {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            min-width: 0;
+        }
+
+        &__title {
+            font-size: 18px;
+            font-weight: 600;
+            line-height: 1.4;
+            color: #1f2329;
+        }
+
+        &__desc {
+            margin-top: 3px;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #8c95a3;
+        }
+
+        &__extra {
+            position: relative;
+            z-index: 1;
+            flex: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+    }
+
+    .shop-page-content {
+        min-width: 0;
+    }
+
+    /* 卡片与 ProTable 容器 */
+    .ant-pro-card {
+        border: 1px solid #e8ecf2;
+        border-radius: 12px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        overflow: hidden;
+    }
+
+    /* ProTable 查询区：上下留白保持一致，避免输入框贴住卡片底边 */
+    .ant-pro-table-search {
+        margin-bottom: 14px;
+
+        .ant-pro-query-filter,
+        .ant-form {
+            padding: 12px 16px;
+        }
+
+        .ant-pro-query-filter-row-split:last-child {
+            margin-block-end: 0;
+        }
+    }
+
+    .ant-pro-table-list-toolbar-container {
+        padding: 12px 16px;
+        border-bottom: 1px solid #eef1f5;
+
+        .ant-pro-table-list-toolbar-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1f2329;
+        }
+    }
+
+    .ant-pro-table-list-toolbar-right {
+        gap: 8px;
+    }
+
+    /* 表格 */
+    .ant-table-wrapper {
+        .ant-table {
+            border-radius: 0;
+        }
+
+        .ant-table-thead > tr > th {
+            padding: 11px 14px;
+            background: #f7f9fc;
+            color: #5a6472;
+            font-size: 13px;
+            font-weight: 600;
+            border-bottom: 1px solid #e8ecf2;
+            white-space: nowrap;
+
+            &::before {
+                display: none;
+            }
+        }
+
+        .ant-table-tbody > tr > td {
+            padding: 12px 14px;
+            border-bottom: 1px solid #f0f3f7;
+        }
+
+        .ant-table-tbody > tr:hover > td {
+            background: color-mix(in srgb, var(--shop-primary) 4%, #fff);
+        }
+
+        .ant-table-tbody > tr:last-child > td {
+            border-bottom: none;
+        }
+
+        .ant-table-cell-fix-right {
+            background: #fff;
+        }
+
+        /* 右侧固定列与横向滚动区域之间留一道柔和分隔，避免底层列被半截遮挡时显得错位 */
+        .ant-table-cell-fix-right-first {
+            box-shadow: -6px 0 8px -6px rgba(15, 23, 42, 0.12);
+        }
+
+        .ant-table-tbody > tr:hover .ant-table-cell-fix-right {
+            background: color-mix(in srgb, var(--shop-primary) 4%, #fff);
+        }
+    }
+
+    .ant-table-pagination.ant-pagination {
+        margin: 12px 16px;
+    }
+
+    /* 操作列文字按钮紧凑一些 */
+    .ant-btn-link {
+        padding-inline: 4px;
+        height: auto;
+        line-height: 1.6;
+    }
+
+    .ant-btn {
+        border-radius: 6px;
+    }
+
+    .ant-tag {
+        border-radius: 4px;
+    }
+
+    /* 常规 Card（设置页等） */
+    .ant-card {
+        border-radius: 12px;
+        border-color: #e8ecf2;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+
+        > .ant-card-head {
+            min-height: 48px;
+            padding: 0 20px;
+            border-bottom-color: #eef1f5;
+            background: #f7f9fc;
+
+            .ant-card-head-title {
+                font-size: 14px;
+                font-weight: 600;
+                color: #1f2329;
+            }
+        }
+    }
+}
+
+/* 商城详情 / 编辑类弹层共用的抽屉内滚动条与标题 */
+.shop-detail-drawer {
+    .ant-drawer-header {
+        padding: 14px 20px;
+        border-bottom: 1px solid #eef1f5;
+    }
+
+    .ant-drawer-title {
+        overflow: visible;
+    }
+
+    .ant-drawer-body {
+        background: #f3f5f8;
+    }
+}

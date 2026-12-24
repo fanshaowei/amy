@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.amy.shopadmin.mapper.ProductSkuMapper">
+
+    <resultMap type="com.amy.shopadmin.domain.entity.ProductSku" id="SkuResult">
+        <id     property="skuId"        column="sku_id"       />
+        <result property="productId"    column="product_id"   />
+        <result property="skuValue"     column="sku_value"    />
+        <result property="skuData"      column="sku_data"     />
+        <result property="skuSn"        column="sku_sn"       />
+        <result property="skuStock"     column="sku_stock"    />
+        <result property="skuTsn"       column="sku_tsn"      />
+        <result property="skuPrice"     column="sku_price"    />
+        <result property="vendorProductSkuId" column="vendor_product_sku_id"/>
+    </resultMap>
+
+    <select id="selectSkuByProductId" resultMap="SkuResult">
+        select sku_id, product_id, sku_value, sku_data, sku_sn, sku_stock, sku_tsn,
+               sku_price, vendor_product_sku_id
+        from product_sku where product_id = #{productId} order by sku_id asc
+    </select>
+
+    <select id="selectSkuByIds" resultMap="SkuResult">
+        select sku_id, product_id, sku_value, sku_data, sku_sn, sku_stock, sku_tsn,
+               sku_price, vendor_product_sku_id
+        from product_sku
+        where sku_id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+</mapper>

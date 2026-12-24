@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.amy.shopadmin.mapper.OrderMapper">
+
+    <resultMap id="OrderResult" type="com.amy.shopadmin.domain.entity.Order">
+        <id property="orderId" column="order_id"/>
+        <result property="orderSn" column="order_sn"/>
+        <result property="userId" column="user_id"/>
+        <result property="parentOrderId" column="parent_order_id"/>
+        <result property="parentOrderSn" column="parent_order_sn"/>
+        <result property="orderStatus" column="order_status"/>
+        <result property="shippingStatus" column="shipping_status"/>
+        <result property="payStatus" column="pay_status"/>
+        <result property="addTime" column="add_time"/>
+        <result property="consignee" column="consignee"/>
+        <result property="address" column="address"/>
+        <result property="regionIds" column="region_ids"/>
+        <result property="regionNames" column="region_names"/>
+        <result property="addressData" column="address_data"/>
+        <result property="mobile" column="mobile"/>
+        <result property="email" column="email"/>
+        <result property="buyerNote" column="buyer_note"/>
+        <result property="adminNote" column="admin_note"/>
+        <result property="shippingMethod" column="shipping_method"/>
+        <result property="logisticsId" column="logistics_id"/>
+        <result property="logisticsName" column="logistics_name"/>
+        <result property="shippingTypeId" column="shipping_type_id"/>
+        <result property="shippingTypeName" column="shipping_type_name"/>
+        <result property="trackingNo" column="tracking_no"/>
+        <result property="shippingTime" column="shipping_time"/>
+        <result property="receivedTime" column="received_time"/>
+        <result property="payTypeId" column="pay_type_id"/>
+        <result property="payTime" column="pay_time"/>
+        <result property="usePoints" column="use_points"/>
+        <result property="isDel" column="is_del"/>
+        <result property="shopId" column="shop_id"/>
+        <result property="isStoreSplited" column="is_store_splited"/>
+        <result property="commentStatus" column="comment_status"/>
+        <result property="totalAmount" column="total_amount"/>
+        <result property="paidAmount" column="paid_amount"/>
+        <result property="unpaidAmount" column="unpaid_amount"/>
+        <result property="unrefundAmount" column="unrefund_amount"/>
+        <result property="productAmount" column="product_amount"/>
+        <result property="couponAmount" column="coupon_amount"/>
+        <result property="pointsAmount" column="points_amount"/>
+        <result property="discountAmount" column="discount_amount"/>
+        <result property="balance" column="balance"/>
+        <result property="onlinePaidAmount" column="online_paid_amount"/>
+        <result property="offlinePaidAmount" column="offline_paid_amount"/>
+        <result property="serviceFee" column="service_fee"/>
+        <result property="shippingFee" column="shipping_fee"/>
+        <result property="invoiceFee" column="invoice_fee"/>
+        <result property="orderExtension" column="order_extension"/>
+        <result property="orderSource" column="order_source"/>
+        <result property="invoiceData" column="invoice_data"/>
+        <result property="outTradeNo" column="out_trade_no"/>
+        <result property="isSettlement" column="is_settlement"/>
+        <result property="isExchangeOrder" column="is_exchange_order"/>
+        <result property="orderType" column="order_type"/>
+        <result property="mark" column="mark"/>
+        <result property="vendorId" column="vendor_id"/>
+        <result property="referrerUserId" column="referrer_user_id"/>
+    </resultMap>
+
+    <resultMap id="OrderItemResult" type="com.amy.shopadmin.domain.entity.OrderItem">
+        <id property="itemId" column="item_id"/>
+        <result property="orderId" column="order_id"/>
+        <result property="orderSn" column="order_sn"/>
+        <result property="userId" column="user_id"/>
+        <result property="price" column="price"/>
+        <result property="quantity" column="quantity"/>
+        <result property="productId" column="product_id"/>
+        <result property="productName" column="product_name"/>
+        <result property="productSn" column="product_sn"/>
+        <result property="picThumb" column="pic_thumb"/>
+        <result property="skuId" column="sku_id"/>
+        <result property="skuData" column="sku_data"/>
+        <result property="deliveryQuantity" column="delivery_quantity"/>
+        <result property="productType" column="product_type"/>
+        <result property="isGift" column="is_gift"/>
+        <result property="shopId" column="shop_id"/>
+        <result property="originPrice" column="origin_price"/>
+        <result property="promotionData" column="promotion_data"/>
+        <result property="isSeckill" column="is_seckill"/>
+        <result property="extraSkuData" column="extra_sku_data"/>
+        <result property="vendorId" column="vendor_id"/>
+    </resultMap>
+
+    <sql id="orderWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                and (o.order_sn like concat('%', #{keyword}, '%')
+                     or o.consignee like concat('%', #{keyword}, '%')
+                     or o.order_id = #{keyword})
+            </if>
+            <if test="userId != null and userId > 0">and o.user_id = #{userId}</if>
+            <if test="orderStatus != null and orderStatus >= 0">and o.order_status = #{orderStatus}</if>
+            <if test="payStatus != null and payStatus >= 0">and o.pay_status = #{payStatus}</if>
+            <if test="shippingStatus != null and shippingStatus >= 0">and o.shipping_status = #{shippingStatus}</if>
+            <if test="mobile != null and mobile != ''">and o.mobile like concat('%', #{mobile}, '%')</if>
+            <if test="address != null and address != ''">and o.address like concat('%', #{address}, '%')</if>
+            <if test="email != null and email != ''">and o.email like concat('%', #{email}, '%')</if>
+            <if test="payCode != null and payCode != ''">
+                and exists (select 1 from paylog p where p.order_id = o.order_id and p.pay_code = #{payCode})
+            </if>
+            <if test="logisticsId != null and logisticsId > 0">and o.logistics_id = #{logisticsId}</if>
+            <if test="mark != null and mark >= 0">and o.mark = #{mark}</if>
+            <if test="shopId != null and shopId > 0">and o.shop_id = #{shopId}</if>
+            <if test="vendorId != null and vendorId > 0">and o.vendor_id = #{vendorId}</if>
+            <if test="addStartTime != null and addStartTime > 0">and o.add_time &gt;= #{addStartTime}</if>
+            <if test="addEndTime != null and addEndTime > 0">and o.add_time &lt;= #{addEndTime}</if>
+            <if test="isDel != null">and o.is_del = #{isDel}</if>
+        </where>
+    </sql>
+
+    <!-- 后台订单分页列表 -->
+    <select id="selectAdminOrderList" resultMap="OrderResult">
+        select o.* from `order` o
+        <include refid="orderWhere"/>
+        <choose>
+            <when test="sortField != null and sortField != '' and sortOrder != null and sortOrder != ''">
+                order by o.${sortField} ${sortOrder}
+            </when>
+            <otherwise>order by o.order_id desc</otherwise>
+        </choose>
+    </select>
+
+    <!-- 前台会员订单分页列表 -->
+    <select id="selectUserOrderList" resultMap="OrderResult">
+        select o.* from `order` o
+        <where>
+            and o.user_id = #{userId}
+            and o.is_del = 0
+            <if test="orderStatus != null and orderStatus >= 0">and o.order_status = #{orderStatus}</if>
+            <if test="payStatus != null and payStatus >= 0">and o.pay_status = #{payStatus}</if>
+            <if test="shippingStatus != null and shippingStatus >= 0">and o.shipping_status = #{shippingStatus}</if>
+            <!-- 对齐 PHP OrderService：comment_status=0 表示待评价（已完成且未评价），>0 按具体值过滤 -->
+            <if test="commentStatus != null and commentStatus != -1">
+                <choose>
+                    <when test="commentStatus == 0">and o.comment_status = 0 and o.order_status = 5</when>
+                    <otherwise>and o.comment_status = #{commentStatus}</otherwise>
+                </choose>
+            </if>
+            <if test="keyword != null and keyword != ''">
+                and o.order_sn like concat('%', #{keyword}, '%')
+            </if>
+        </where>
+        <choose>
+            <when test="sortField != null and sortField != '' and sortOrder != null and sortOrder != ''">
+                order by o.${sortField} ${sortOrder}
+            </when>
+            <otherwise>order by o.add_time desc</otherwise>
+        </choose>
+    </select>
+
+    <!-- 会员各状态订单数量 -->
+    <select id="countUserOrderStatus" resultType="map">
+        select
+            coalesce(sum(case when order_status = 0 then 1 else 0 end), 0) as await_pay,
+            coalesce(sum(case when order_status = 1 then 1 else 0 end), 0) as await_shipping,
+            coalesce(sum(case when order_status = 2 then 1 else 0 end), 0) as await_received,
+            coalesce(sum(case when order_status = 5 and comment_status = 0 then 1 else 0 end), 0) as await_comment,
+            coalesce(sum(case when order_status = 5 then 1 else 0 end), 0) as order_completed,
+            (select count(*) from collect_product cp where cp.user_id = #{userId}) as product_collect,
+            (select count(*) from collect_shop cs where cs.user_id = #{userId}) as shop_collect,
+            (select count(*) from aftersales a where a.user_id = #{userId} and a.status not in (6, 7)) as await_aftersales_collect
+        from `order` where user_id = #{userId} and is_del = 0
+    </select>
+
+    <!-- 订单项列表 -->
+    <select id="selectOrderItems" resultMap="OrderItemResult">
+        select * from order_item where order_id = #{orderId} order by item_id asc
+    </select>
+
+    <!-- 批量查订单项 -->
+    <select id="selectOrderItemsByOrderIds" resultMap="OrderItemResult">
+        select * from order_item where order_id in
+        <foreach collection="orderIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        order by order_id, item_id
+    </select>
+
+    <!-- 订单金额汇总 -->
+    <select id="sumOrderAmount" resultType="map">
+        select
+            coalesce(sum(total_amount), 0) as totalAmount,
+            coalesce(sum(paid_amount), 0) as paidAmount,
+            count(*) as orderCount
+        from `order`
+        <where>
+            pay_status = 2 and is_del = 0
+            <if test="userId != null and userId > 0">and user_id = #{userId}</if>
+            <if test="startTime != null and startTime > 0">and pay_time &gt;= #{startTime}</if>
+            <if test="endTime != null and endTime > 0">and pay_time &lt;= #{endTime}</if>
+        </where>
+    </select>
+
+</mapper>

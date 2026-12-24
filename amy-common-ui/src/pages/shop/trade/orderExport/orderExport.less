@@ -1,0 +1,100 @@
+.order-export-notice {
+    background: #eef2ff;
+    border-radius: 9px;
+    padding: 15px;
+    margin-bottom: 20px;
+    line-height: 24px;
+    color: #666;
+
+    p {
+        margin: 0;
+    }
+}
+
+.order-export-card {
+    .ant-card-body {
+        padding: 20px 24px;
+    }
+}
+
+.order-export-fields {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 28px;
+    row-gap: 16px;
+    align-items: center;
+}
+
+.order-export-field {
+    display: flex;
+    align-items: center;
+
+    > label {
+        flex: none;
+        width: 78px;
+        margin-right: 10px;
+        text-align: right;
+        color: #666;
+        white-space: nowrap;
+    }
+
+    .ant-input,
+    .ant-select {
+        width: 210px;
+    }
+
+    .ant-picker {
+        width: 250px;
+    }
+}
+
+.order-export-actions {
+    margin-top: 20px;
+}
+
+.order-export-section {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid #f0f0f0;
+
+    &:first-of-type {
+        border-top: none;
+        padding-top: 0;
+    }
+}
+
+.order-export-section-title {
+    font-weight: 600;
+    color: #1f2329;
+    margin-bottom: 10px;
+}
+
+.order-export-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 24px;
+    align-items: center;
+}
+
+.order-export-tag {
+    margin-inline-end: 0 !important;
+    border: none !important;
+    background: #f2f2f2 !important;
+    color: #666 !important;
+    padding: 4px 10px;
+    font-size: 13px;
+
+    &.is-clickable {
+        cursor: pointer;
+        user-select: none;
+
+        &:hover {
+            color: #1677ff !important;
+        }
+    }
+}
+
+.order-export-section-actions {
+    margin-top: 14px;
+}

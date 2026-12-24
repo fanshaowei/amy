@@ -1,0 +1,76 @@
+.brand-select-panel {
+  background: #fff;
+
+  &__search {
+    padding: 8px 10px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+
+  &__body {
+    display: flex;
+    height: 280px;
+    overflow: hidden;
+  }
+
+  &__words {
+    width: 52px;
+    flex: none;
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+    border-right: 1px solid #f0f0f0;
+    overflow-y: auto;
+
+    li {
+      padding: 0 4px;
+    }
+
+    a {
+      display: block;
+      padding: 3px 0;
+      text-align: center;
+      border-radius: 3px;
+      line-height: 20px;
+      color: #666;
+      cursor: pointer;
+    }
+
+    li.is-active a {
+      color: #1677ff;
+      font-weight: 500;
+    }
+
+    a:hover {
+      background: #f5f5f5;
+    }
+  }
+
+  &__list {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+
+  &__item {
+    padding: 5px 12px;
+    cursor: pointer;
+    color: #333;
+
+    &:hover {
+      background: #f5f5f5;
+    }
+
+    &.is-selected {
+      color: #1677ff;
+      background: #e6f4ff;
+      font-weight: 500;
+    }
+  }
+
+  &__empty {
+    padding: 24px 0;
+    text-align: center;
+    color: #999;
+  }
+}

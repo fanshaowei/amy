@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.amy.shopadmin.mapper.ProductMapper">
+
+    <resultMap type="com.amy.shopadmin.domain.entity.Product" id="ProductResult">
+        <id     property="productId"        column="product_id"         />
+        <result property="productName"      column="product_name"       />
+        <result property="productSn"        column="product_sn"         />
+        <result property="productTsn"       column="product_tsn"        />
+        <result property="productStock"     column="product_stock"      />
+        <result property="productPrice"     column="product_price"      />
+        <result property="marketPrice"      column="market_price"       />
+        <result property="shippingTplId"    column="shipping_tpl_id"    />
+        <result property="productStatus"    column="product_status"     />
+        <result property="productType"      column="product_type"       />
+        <result property="categoryId"       column="category_id"        />
+        <result property="brandId"          column="brand_id"           />
+        <result property="shopId"           column="shop_id"            />
+        <result property="keywords"         column="keywords"           />
+        <result property="shopCategoryId"   column="shop_category_id"   />
+        <result property="checkStatus"      column="check_status"       />
+        <result property="checkReason"      column="check_reason"       />
+        <result property="clickCount"       column="click_count"        />
+        <result property="productWeight"    column="product_weight"     />
+        <result property="isPromote"        column="is_promote"         />
+        <result property="isPromoteActivity" column="is_promote_activity"/>
+        <result property="promotePrice"     column="promote_price"      />
+        <result property="promoteStartDate" column="promote_start_date" />
+        <result property="promoteEndDate"   column="promote_end_date"   />
+        <result property="seckillMaxNum"    column="seckill_max_num"    />
+        <result property="productBrief"     column="product_brief"      />
+        <result property="productDesc"      column="product_desc"       />
+        <result property="picUrl"           column="pic_url"            />
+        <result property="picThumb"         column="pic_thumb"          />
+        <result property="picOriginal"      column="pic_original"       />
+        <result property="commentTag"       column="comment_tag"        />
+        <result property="freeShipping"     column="free_shipping"      />
+        <result property="integral"         column="integral"           />
+        <result property="addTime"          column="add_time"           />
+        <result property="sortOrder"        column="sort_order"         />
+        <result property="storeSortOrder"   column="store_sort_order"   />
+        <result property="isDelete"         column="is_delete"          />
+        <result property="isBest"           column="is_best"            />
+        <result property="isNew"            column="is_new"             />
+        <result property="isHot"            column="is_hot"             />
+        <result property="lastUpdate"       column="last_update"        />
+        <result property="remark"           column="remark"             />
+        <result property="giveIntegral"     column="give_integral"      />
+        <result property="rankIntegral"     column="rank_integral"      />
+        <result property="suppliersId"      column="suppliers_id"       />
+        <result property="virtualSales"     column="virtual_sales"      />
+        <result property="limitNumber"      column="limit_number"       />
+        <result property="productCare"      column="product_care"       />
+        <result property="productRelated"   column="product_related"    />
+        <result property="productServiceIds" column="product_service_ids"/>
+        <result property="isSupportReturn"  column="is_support_return"  />
+        <result property="isSupportCod"     column="is_support_cod"     />
+        <result property="productVideo"     column="product_video"      />
+        <result property="prepayPrice"      column="prepay_price"       />
+        <result property="cardGroupId"      column="card_group_id"      />
+        <result property="virtualSample"    column="virtual_sample"     />
+        <result property="paidContent"      column="paid_content"       />
+        <result property="noShipping"       column="no_shipping"        />
+        <result property="fixedShippingType" column="fixed_shipping_type"/>
+        <result property="fixedShippingFee" column="fixed_shipping_fee" />
+        <result property="vendorProductId"  column="vendor_product_id"  />
+        <result property="vendorId"         column="vendor_id"          />
+    </resultMap>
+
+    <sql id="selectProductVo">
+        select p.* from product p
+    </sql>
+
+    <!-- 后台商品列表：多条件过滤 -->
+    <select id="selectProductList" resultMap="ProductResult">
+        <include refid="selectProductVo"/>
+
+        <where>
+            <if test="ids != null and ids.size() &gt; 0">
+                and p.product_id in
+                <foreach collection="ids" item="pid" open="(" separator="," close=")">#{pid}</foreach>
+            </if>
+            <if test="keyword != null and keyword != ''">
+                and (p.product_name like concat('%', #{keyword}, '%') or p.product_sn like concat('%', #{keyword}, '%'))
+            </if>
+            <if test="categoryId != null and categoryId &gt; 0">
+                and p.category_id = #{categoryId}
+            </if>
+            <if test="brandId != null and brandId &gt; 0">
+                and p.brand_id = #{brandId}
+            </if>
+            <if test="shopId != null and shopId &gt;= 0">
+                and p.shop_id = #{shopId}
+            </if>
+            <if test="productStatus != null and productStatus &gt;= 0">
+                and p.product_status = #{productStatus}
+            </if>
+            <if test="checkStatus != null and checkStatus &gt;= 0">
+                and p.check_status = #{checkStatus}
+            </if>
+            <if test="isDelete != null and isDelete &gt;= 0">
+                and p.is_delete = #{isDelete}
+            </if>
+            <if test="product != null and product.productType != null and product.productType &gt; 0">
+                and p.product_type = #{product.productType}
+            </if>
+            <if test="product != null and product.isBest != null and product.isBest &gt; 0">
+                and p.is_best = #{product.isBest}
+            </if>
+            <if test="product != null and product.isNew != null and product.isNew &gt; 0">
+                and p.is_new = #{product.isNew}
+            </if>
+            <if test="product != null and product.isHot != null and product.isHot &gt; 0">
+                and p.is_hot = #{product.isHot}
+            </if>
+        </where>
+        <choose>
+            <when test="sortField != null and sortField != ''">
+                order by p.${sortField} ${sortOrder}
+            </when>
+            <otherwise>
+                order by p.product_id desc
+            </otherwise>
+        </choose>
+    </select>
+
+    <!-- 前台在售列表：对齐 Product::list / getFilterResult，仅限定 is_delete=0 且 product_status=1 -->
+    <select id="selectOnSaleProductList" resultMap="ProductResult">
+        <include refid="selectProductVo"/>
+        <where>
+            p.is_delete = 0
+            and p.product_status = 1
+            <if test="keyword != null and keyword != ''">
+                and (p.product_name like concat('%', #{keyword}, '%') or p.keywords like concat('%', #{keyword}, '%'))
+            </if>
+            <choose>
+                <when test="categoryIds != null and categoryIds.size() &gt; 0">
+                    and p.category_id in
+                    <foreach collection="categoryIds" item="cid" open="(" separator="," close=")">#{cid}</foreach>
+                </when>
+                <when test="categoryId != null and categoryId &gt; 0">
+                    and p.category_id = #{categoryId}
+                </when>
+            </choose>
+            <if test="brandId != null and brandId &gt; 0">
+                and p.brand_id = #{brandId}
+            </if>
+            <if test="ids != null and ids.size() &gt; 0">
+                and p.product_id in
+                <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+            </if>
+            <if test="product != null and product.shopId != null and product.shopId &gt;= 0">
+                and p.shop_id = #{product.shopId}
+            </if>
+            <if test="product != null and product.isBest != null and product.isBest &gt; 0">
+                and p.is_best = #{product.isBest}
+            </if>
+            <if test="product != null and product.isNew != null and product.isNew &gt; 0">
+                and p.is_new = #{product.isNew}
+            </if>
+            <if test="product != null and product.isHot != null and product.isHot &gt; 0">
+                and p.is_hot = #{product.isHot}
+            </if>
+        </where>
+        <choose>
+            <when test="sortField != null and sortField != ''">
+                order by p.${sortField} ${sortOrder}
+            </when>
+            <otherwise>
+                order by p.product_id desc
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="countWaitingChecked" resultType="int">
+        select count(1) from product
+        where check_status = 0 and is_delete = 0
+        <if test="shopId != null and shopId &gt;= 0">
+            and shop_id = #{shopId}
+        </if>
+    </select>
+
+    <select id="selectProductNamesForSearch" resultType="string">
+        select product_name from product
+        where is_delete = 0
+        <if test="keyword != null and keyword != ''">
+            and product_name like concat('%', #{keyword}, '%')
+        </if>
+        order by click_count desc
+        limit #{limit}
+    </select>
+
+</mapper>

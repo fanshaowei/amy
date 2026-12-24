@@ -59,7 +59,21 @@ spring:
                 - Path=/spas/**
               filters:
                 - StripPrefix=1    
-                  
+            # 商城服务：控制器自身带 /shop 前缀，不能 StripPrefix（否则变成 /product 等）
+            - id: amy-shop-admin
+              uri: lb://amy-shop-admin
+              predicates:
+                - Path=/shop/**
+            # 会员端（uniapp）：控制器路径自带 /api 前缀（如 /api/user/login/signin），不能 StripPrefix
+            - id: amy-shop-admin-api
+              uri: lb://amy-shop-admin
+              predicates:
+                - Path=/api/**
+            # uniapp 静态资源（staticResource → /static/mini/**），由 amy-shop-admin 的 classpath:/static/mini 提供
+            - id: amy-shop-static
+              uri: lb://amy-shop-admin
+              predicates:
+                - Path=/static/**
       # 兜底：即使再出现自循环，也只降级不会拖垮整机
       httpclient:
         connect-timeout: 5000
@@ -96,3 +110,7 @@ security:
       # 系统整体样式：登录页（未登录）也需读取主题，放行只读接口
       - /system/config/public/style
       - /file/statics/**
+      # 会员端（uniapp）：会员身份由 amy-shop-admin 的 ShopTokenService 自行校验，网关不做后台 Admin-Token 鉴权
+      - /api/**
+      # 会员端 uniapp 静态资源（底部栏图标、箭头、空态图等），图片不携带 token
+      - /static/**

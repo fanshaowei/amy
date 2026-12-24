@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.amy.shopadmin.mapper.CategoryMapper">
+
+    <resultMap type="com.amy.shopadmin.domain.entity.Category" id="CategoryResult">
+        <id     property="categoryId"      column="category_id"     />
+        <result property="categoryName"    column="category_name"   />
+        <result property="keywords"        column="keywords"        />
+        <result property="categoryDesc"    column="category_desc"   />
+        <result property="parentId"        column="parent_id"       />
+        <result property="sortOrder"       column="sort_order"      />
+        <result property="measureUnit"     column="measure_unit"    />
+        <result property="isShow"          column="is_show"         />
+        <result property="seoTitle"        column="seo_title"       />
+        <result property="shortName"       column="short_name"      />
+        <result property="categoryPic"     column="category_pic"    />
+        <result property="categoryIco"     column="category_ico"    />
+        <result property="isHot"           column="is_hot"          />
+        <result property="searchKeywords"  column="search_keywords" />
+    </resultMap>
+
+    <sql id="selectCategoryVo">
+        select c.category_id, c.category_name, c.keywords, c.category_desc, c.parent_id,
+               c.sort_order, c.measure_unit, c.is_show, c.seo_title, c.short_name,
+               c.category_pic, c.category_ico, c.is_hot, c.search_keywords
+        from category c
+    </sql>
+
+    <!-- 后台分页列表：按 parent_id 过滤 + 名称模糊 + 排序 -->
+    <select id="selectCategoryList" resultMap="CategoryResult">
+        <include refid="selectCategoryVo"/>
+        <where>
+            <if test="category.parentId != null and category.parentId &gt;= 0">
+                and c.parent_id = #{category.parentId}
+            </if>
+            <if test="category.categoryName != null and category.categoryName != ''">
+                and c.category_name like concat('%', #{category.categoryName}, '%')
+            </if>
+            <if test="category.isShow != null">
+                and c.is_show = #{category.isShow}
+            </if>
+            <if test="category.isHot != null">
+                and c.is_hot = #{category.isHot}
+            </if>
+        </where>
+        order by c.sort_order asc, c.category_id asc
+    </select>
+
+    <!-- 全部分类（前台 all / 后台 getAllCategory），parentId/isShow 可选 -->
+    <select id="selectAllCategory" resultMap="CategoryResult">
+        <include refid="selectCategoryVo"/>
+        <where>
+            <if test="parentId != null">
+                and c.parent_id = #{parentId}
+            </if>
+            <if test="isShow != null">
+                and c.is_show = #{isShow}
+            </if>
+        </where>
+        order by c.sort_order asc, c.category_id asc
+    </select>
+
+    <!-- 父级分类链：从当前分类递归向上（最多取父、祖父两级） -->
+    <select id="selectParentTree" resultMap="CategoryResult">
+        select category_id, category_name, keywords, category_desc, parent_id,
+               sort_order, measure_unit, is_show, seo_title, short_name,
+               category_pic, category_ico, is_hot, search_keywords
+        from category
+        where category_id in (
+            select parent_id from category where category_id = #{categoryId}
+            union all
+            select p.parent_id from category c
+              join category p on c.parent_id = p.category_id
+            where c.category_id = #{categoryId}
+        )
+        order by sort_order asc
+    </select>
+
+    <select id="countProductByCategory" resultType="int">
+        select count(1) from product where category_id = #{categoryId} and is_delete = 0
+    </select>
+
+</mapper>

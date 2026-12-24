@@ -1,0 +1,1242 @@
+/* =========================================================================
+ * 移动端装修工具：在原版 decorate.less / module.less 基础上补充
+ * antd 控件适配与各模块原版 View.vue 中的作用域样式
+ * ========================================================================= */
+
+.decorate-page {
+    --tig-primary: #155bd4;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    font-size: 14px;
+    background: #f7f8fa;
+    color: #333;
+
+    * {
+        box-sizing: border-box;
+    }
+}
+
+.dv-page-scroll,
+.decorate-page-wrap {
+    overflow-y: auto !important;
+    overflow-x: hidden;
+}
+
+/* ------------------------------ 顶部栏 ------------------------------ */
+.decorate-topbar-con {
+    height: 54px;
+    align-items: center;
+
+    .topbar-left {
+        height: 100%;
+    }
+
+    .topbar-logo {
+        width: 92px;
+        height: 54px;
+        margin-left: 16px;
+        display: flex;
+        align-items: center;
+        flex: none;
+
+        &::after {
+            content: 'AMY';
+            color: #fff;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            font-family: Arial, 'PingFang SC', sans-serif;
+        }
+    }
+
+    .topbar-now-txt {
+        line-height: 54px;
+        padding-left: 18px;
+        margin-right: 18px;
+        font-size: 14px;
+        color: #fff;
+        display: flex;
+        align-items: center;
+
+        &.cursor-pointer {
+            cursor: pointer;
+
+            &:hover {
+                color: #b9c6ff;
+            }
+        }
+    }
+
+    .topbar-right {
+        display: flex;
+        align-items: center;
+        padding-right: 16px;
+
+        .dv-top-btn.ant-btn {
+            height: 32px;
+            margin-left: 10px;
+            padding: 0 18px;
+            border-radius: 2px;
+            background: #444454;
+            border-color: #444454;
+            color: #fff;
+            font-size: 14px;
+
+            &:hover,
+            &:focus {
+                background: #4d4d5c !important;
+                border-color: #4d4d5c !important;
+                color: #fff !important;
+            }
+        }
+
+        .dv-top-btn.dv-top-btn-primary.ant-btn {
+            background: #155bd4;
+            border-color: #155bd4;
+
+            &:hover,
+            &:focus {
+                background: #2f6fe0 !important;
+                border-color: #2f6fe0 !important;
+                color: #fff !important;
+            }
+        }
+    }
+}
+
+/* ------------------------------ 左侧模块栏 ------------------------------ */
+.theme-toolbar .theme-menu-con {
+    display: flex;
+    flex-direction: column;
+}
+
+.theme-toolbar .theme-con-box {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow-y: auto;
+}
+
+.dv-toolbar-tabs {
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 48px;
+    padding: 0 20px;
+    border-bottom: 1px solid #eef0f4;
+
+    .dv-toolbar-tab {
+        font-size: 14px;
+        color: #303133;
+        position: relative;
+        padding-bottom: 6px;
+
+        &.active {
+            color: #155bd4;
+            font-weight: 600;
+
+            &::after {
+                content: '';
+                position: absolute;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                height: 2px;
+                background: #155bd4;
+                border-radius: 1px;
+            }
+        }
+    }
+}
+
+.dv-module-group {
+    padding-top: 6px;
+}
+
+.theme-con-box .inside .modules-head {
+    display: block;
+    height: 36px;
+    line-height: 36px;
+    padding: 0 20px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+}
+
+.theme-con-box .module-list {
+    padding: 0 10px 10px;
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.theme-con-box .module-list .list-item {
+    width: 33.3333%;
+    padding: 12px 4px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 2px;
+    color: #4b4b4b;
+
+    .pic {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 36px;
+        font-size: 26px;
+        color: #7d7e80;
+        margin-bottom: 6px;
+    }
+
+    .content {
+        height: 20px;
+        line-height: 20px;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    &:hover {
+        background: #155bd4;
+        color: #fff;
+
+        .pic {
+            color: #fff;
+        }
+    }
+}
+
+/* ------------------------------ 画布 ------------------------------ */
+.decorate-page-wrap .decorate-page-alert {
+    margin: 24px auto 0;
+    max-width: 500px;
+}
+
+.decorate-page-window {
+    background-color: #f7f8fa;
+    min-height: 660px;
+
+    .modules-item {
+        cursor: pointer;
+    }
+
+    .modules-item-topbar {
+        cursor: pointer;
+    }
+}
+
+/* 模块操作栏图标 */
+.module-operate .dv-op-icon {
+    display: block;
+    width: 100%;
+    height: 38px;
+    line-height: 38px;
+    font-size: 14px;
+    color: #999;
+    text-align: center;
+}
+
+.module-operate .module-operate-item {
+    color: #999;
+    line-height: normal;
+}
+
+.module-operate .module-operate-item:hover {
+    background: #f1f3f7;
+
+    .dv-op-icon {
+        color: #666;
+    }
+}
+
+.module-operate .module-operate-item.dv-op-del:hover .dv-op-icon {
+    color: #ff4d4f;
+}
+
+/* 拖拽时半透明 */
+.modules-item[draggable='true']:active {
+    opacity: 0.75;
+}
+
+/* ------------------------------ 右侧属性面板 ------------------------------ */
+.decorate-edit-wrap {
+    z-index: 12;
+    overflow: hidden;
+
+    .decorate-edit-con {
+        overflow-y: auto;
+        overflow-x: hidden;
+        height: 100%;
+        padding-bottom: 80px;
+
+        &::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            background: #d8dce5;
+            border-radius: 2px;
+        }
+    }
+
+    .dec-edit-title {
+        h3 {
+            margin: 0;
+        }
+    }
+
+    .dec-edit-group {
+        .dec-edit-group-con {
+            .dv-field-control {
+                width: 100%;
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 6px;
+
+                > .ant-input,
+                > .ant-input-number,
+                > .ant-select,
+                > .ant-typography,
+                > .ant-input-textarea {
+                    flex: 1;
+                    width: 100%;
+                    min-width: 0;
+                }
+
+                > .ant-space {
+                    width: 100%;
+                }
+            }
+
+            .ant-input,
+            .ant-input-number,
+            .ant-select,
+            .ant-input-affix-wrapper {
+                font-size: 13px;
+            }
+        }
+    }
+}
+
+.dv-props-scroll {
+    padding-bottom: 20px;
+}
+
+.dv-image-list {
+    width: 100%;
+
+    .dv-image-item {
+        border: 1px solid #e8ebf0;
+        border-radius: 4px;
+        padding: 8px;
+        margin-bottom: 8px;
+        background: #fafbfc;
+
+        .dv-image-item-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 6px;
+        }
+    }
+}
+
+/* ------------------------------ 预览弹窗 ------------------------------ */
+.dv-preview-modal {
+    .ant-modal-body {
+        padding-top: 8px;
+    }
+}
+
+.dv-preview-scroll {
+    max-height: 68vh;
+    overflow-y: auto;
+    background: #f7f8fa;
+    border-radius: 6px;
+    padding: 12px 0;
+}
+
+.dv-preview-window.decorate-page-window {
+    width: 375px;
+    margin: 0 auto;
+    box-shadow: 0 0 14px 0 rgba(0, 0, 0, 0.1);
+    min-height: 560px;
+
+    .module-label,
+    .module-operate {
+        display: none !important;
+    }
+}
+
+/* =========================================================================
+ * 各模块原版 View.vue 中的 scoped 样式
+ * ========================================================================= */
+
+/* 通用轮播容器 */
+.dv-swiper {
+    position: relative;
+    width: 100%;
+    flex: none;
+    overflow: hidden;
+
+    .dv-swiper-track {
+        display: flex;
+        width: 100%;
+        transition: transform 0.3s ease;
+        will-change: transform;
+    }
+
+    .dv-swiper-slide {
+        flex: 0 0 100%;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .swiper-pagination-con {
+        pointer-events: auto;
+    }
+
+    .swiper-pagination-bullet {
+        cursor: pointer;
+        opacity: 0.45;
+
+        &.swiper-pagination-bullet-active {
+            opacity: 1;
+        }
+    }
+}
+
+img {
+    border-style: none;
+}
+
+.dv-preview-modal .module-topbar-warp {
+    display: block !important;
+}
+
+/* 原版 SelectColor：antd ColorPicker（showText + allowClear + 预设色板）+ 外层重置 */
+.dv-color-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+
+    .dec-color-reset {
+        flex: none;
+        height: 32px;
+        line-height: 32px;
+        font-size: 14px;
+        color: #155bd4;
+        cursor: pointer;
+    }
+
+    .ant-color-picker-trigger {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+/* 原版 PicSelect.vue（scoped 样式） */
+.dec-picSelect-con {
+    display: flex;
+    align-items: center;
+    width: 100%;
+
+    .dec-reset {
+        height: 32px;
+        line-height: 32px;
+        margin-right: 10px;
+        cursor: pointer;
+        font-size: 14px;
+        color: #155bd4;
+        flex: none;
+    }
+
+    .dec-pic-select {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .item-image {
+        margin: 0;
+        position: relative;
+    }
+
+    .item-image-con {
+        position: relative;
+        width: 60px;
+        height: 60px;
+        border: 1px solid #e5e5e5;
+        text-align: center;
+        background: #f2f2f2;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        img {
+            box-sizing: border-box;
+            vertical-align: bottom;
+            height: 100%;
+            width: 100%;
+            object-fit: contain;
+        }
+
+        .change-image {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 20px;
+            line-height: 20px;
+            font-size: 12px;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.5);
+            cursor: pointer;
+        }
+
+        .item-image-empty {
+            font-size: 20px;
+            color: #888;
+            line-height: 1;
+        }
+
+        &.is-loading {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+    }
+}
+
+/* 原版 SelectLink.vue（scoped 样式） */
+.input-with-clear.tig-link-select-input {
+    position: relative;
+    width: 100%;
+    display: inline-block;
+
+    .input-clear-icon {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%) scale(1.1);
+        cursor: pointer;
+        color: #c0c4cc;
+        z-index: 1;
+        font-size: 12px;
+        line-height: 1;
+    }
+
+    .ant-input {
+        padding-right: 26px;
+    }
+}
+
+.dv-props-scroll .ant-radio-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+
+/* 图片广告 */
+.ad-pic_type__2 .image-ad-warp .image-ad-con {
+    .dv-swiper {
+        width: 100%;
+    }
+}
+
+/* 图片魔方 */
+.image-square-layout-1 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+}
+
+.image-square-layout-2 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+}
+
+.image-square-layout-3 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+}
+
+.image-square-layout-4 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    width: 100%;
+
+    .image-ad-item:nth-child(2) {
+        grid-column: 1 / 2;
+    }
+
+    .image-ad-item:nth-child(3) {
+        grid-row: 1 / 2;
+        grid-column: 2 / 2;
+    }
+}
+
+.image-square-layout {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+
+    .item-content {
+        height: 100%;
+    }
+
+    .item-img-a {
+        height: 100%;
+    }
+
+    .item-img {
+        height: 100%;
+        object-fit: cover;
+    }
+
+    & .grid-layout-2 {
+        display: grid;
+        grid-template-rows: repeat(2, 1fr);
+    }
+
+    &.image-square-layout3 {
+        & .grid-layout-3 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+}
+
+.image-square-layout2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+
+    & .grid-layout-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* 图文导航 */
+.ad-radio_style__2 {
+    .imagenav-main,
+    .swiper-main {
+        .img-radius {
+            border-radius: 8px;
+            overflow: hidden;
+            display: block;
+        }
+    }
+}
+
+.imagenav-main {
+    .imagenav-main-item {
+        margin-top: 8px;
+        margin-bottom: 2px;
+        padding-bottom: 6px;
+
+        .imagenav-item-img {
+            width: 100%;
+            height: inherit;
+            max-width: 100%;
+        }
+
+        .img-height {
+            height: inherit;
+        }
+
+        .imagenav-item-text {
+            font-size: inherit;
+            text-align: center;
+            line-height: 20px;
+            height: 30%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+}
+
+.swiper-main {
+    .swiper-item {
+        margin-top: 8px;
+        margin-bottom: 2px;
+        padding-bottom: 6px;
+        min-width: 0;
+
+        img {
+            width: 100%;
+            max-width: 100%;
+            height: inherit;
+        }
+
+        div {
+            font-size: inherit;
+            text-align: center;
+            line-height: 20px;
+            height: 30%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+}
+
+/* 分类导航 */
+.catnav-logo {
+    box-sizing: border-box;
+    margin-left: 10px;
+    margin-top: 2.5px;
+    margin-bottom: 5px;
+    object-fit: scale-down;
+    max-width: 110px;
+    display: block;
+}
+
+.default-search {
+    padding: 0 10px;
+    margin-bottom: 5px;
+}
+
+.default-search-config {
+    background-color: #fff;
+    border-radius: 3px;
+}
+
+.catnav-search {
+    display: flex;
+    align-items: center;
+    height: 35px;
+}
+
+.catnav-search-text {
+    font-size: 14px;
+    margin-left: 5px;
+}
+
+.catnav-menu {
+    height: 40px;
+    width: 100%;
+    overflow: hidden;
+    box-sizing: content-box;
+
+    .catnav-flex {
+        height: 100%;
+        width: 100%;
+        white-space: nowrap;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        .catnav-menu-item {
+            height: 40px;
+            line-height: 40px;
+            text-align: center;
+            display: inline-block;
+            margin: 0 5px;
+            vertical-align: top;
+
+            div {
+                width: 100%;
+                font-size: 16px;
+                font-weight: bold;
+                position: relative;
+                overflow: hidden;
+                text-overflow: ellipsis;
+
+                &.active {
+                    font-size: 22px;
+                }
+
+                &.active::after {
+                    content: '';
+                    position: absolute;
+                    bottom: 1px;
+                    left: 20%;
+                    right: 20%;
+                    background: rgba(255, 255, 255, 0.7);
+                    border-radius: 3px;
+                    height: 3px;
+                }
+            }
+        }
+
+        .catnav-menu-item:nth-child(1) {
+            margin-left: 10px;
+        }
+    }
+}
+
+/* 商品 / 秒杀 */
+.goods-ad-warp {
+    position: relative;
+}
+
+.ad-style__7 .goods-ad-warp .goods-ad-con .dv-swiper {
+    width: 100%;
+}
+
+.image-empty-goods-bg {
+    background: url('./img/goods.png') no-repeat center center;
+    background-size: 100% auto;
+    width: 100px;
+    margin: 0 auto 10px;
+    height: 100px;
+}
+
+.cap-seckill-goods__tag {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    &.flex-end {
+        justify-content: flex-end;
+    }
+}
+
+.goods-ad-warp .goods-ad-item .item-buy {
+    .iconh5-style {
+        color: #f23030;
+        font-size: 18px;
+        margin-right: 5px;
+    }
+}
+
+/* 优惠券 */
+.coupon-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+
+    .coupon-title-text {
+        display: flex;
+        align-items: flex-end;
+
+        .coupon-maintitle {
+            color: #2a3145;
+            font-size: 16px;
+            margin: 0 5px 0 0;
+            font-weight: 700;
+        }
+
+        .coupon-title-con {
+            color: #aaa;
+            font-size: 12px;
+        }
+    }
+
+    .oupon-title-more {
+        display: flex;
+        color: #aaa;
+        font-size: 12px;
+        align-items: center;
+    }
+}
+
+/* 分割线 */
+.white-line-warp .white-line-con .white-line-item2 {
+    border: 1px dashed #e5e5e5;
+}
+
+.white-line-warp .white-line-con .white-line-item3 {
+    border: 1px dotted #e5e5e5;
+}
+
+/* 标题模块 */
+.modules-item .module-title_ad .module-ad-content {
+    min-height: 0;
+}
+
+/* 原版 commonTitle/View.vue 内联样式：标题图片 30x30、右侧“更多”字号 12px */
+.module-ad-con .image-ad-title .image-ad-title-l .image-ad-title-img {
+    width: 30px;
+    height: 30px;
+    margin-right: 5px;
+}
+
+.module-ad-con .image-ad-title .image-ad-title-r {
+    font-size: 12px;
+}
+
+.image-ad-title-r .dv-more-arrow {
+    margin-left: 2px;
+    font-family: Arial, sans-serif;
+}
+
+/* 底部草稿/提示 */
+.decorate-page-alert {
+    .ant-alert-message {
+        font-size: 14px;
+    }
+}
+
+/* =========================================================================
+ * 热图绘制（对齐原版 ImageHotarea.vue / mobile/imageHotarea）
+ * ========================================================================= */
+.dv-hotarea-modal {
+    .ant-modal-content {
+        padding: 0;
+    }
+
+    .ant-modal-header {
+        padding: 16px 24px;
+        margin-bottom: 0;
+    }
+
+    .ant-modal-body {
+        padding: 0;
+    }
+
+    .ant-modal-footer {
+        margin-top: 0;
+        padding: 12px 16px;
+        border-top: 1px solid #f0f0f0;
+    }
+
+    .dv-hotarea-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+    }
+}
+
+.dv-hotarea-tip {
+    padding: 8px 16px;
+    font-size: 12px;
+    line-height: 18px;
+    color: #8c8c8c;
+    background: #fafafa;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.dv-hotarea-placeholder {
+    width: 100%;
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #bfbfbf;
+    font-size: 13px;
+    background: #f5f5f5;
+}
+
+.dv-hotarea-thumb-empty {
+    width: 100%;
+    height: 100%;
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #bfbfbf;
+    font-size: 12px;
+    background: #f5f5f5;
+}
+
+.dec-pic-group.dec-pic-hotarea-group .dec-pic-add-btn {
+    width: 100%;
+}
+
+.dv-hotarea-area {
+    position: absolute;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    background: rgba(21, 91, 212, 0.6);
+    color: #fff;
+    cursor: move;
+    user-select: none;
+    touch-action: none;
+    z-index: 1;
+
+    &:hover {
+        border-color: #155bd4;
+    }
+
+    &.active {
+        background: rgba(21, 91, 212, 0.9);
+        border-color: #155bd4;
+        z-index: 2;
+    }
+
+    .area-bg {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+    .area_box_con_text {
+        pointer-events: none;
+    }
+}
+
+.dv-hotarea-handle {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    box-sizing: border-box;
+    background: #fff;
+    border: 1px solid #155bd4;
+    border-radius: 1px;
+    z-index: 3;
+}
+
+.dv-hotarea-handle-n {
+    top: -4px;
+    left: 50%;
+    margin-left: -4px;
+    cursor: ns-resize;
+}
+
+.dv-hotarea-handle-s {
+    bottom: -4px;
+    left: 50%;
+    margin-left: -4px;
+    cursor: ns-resize;
+}
+
+.dv-hotarea-handle-e {
+    right: -4px;
+    top: 50%;
+    margin-top: -4px;
+    cursor: ew-resize;
+}
+
+.dv-hotarea-handle-w {
+    left: -4px;
+    top: 50%;
+    margin-top: -4px;
+    cursor: ew-resize;
+}
+
+.dv-hotarea-handle-ne {
+    top: -4px;
+    right: -4px;
+    cursor: nesw-resize;
+}
+
+.dv-hotarea-handle-nw {
+    top: -4px;
+    left: -4px;
+    cursor: nwse-resize;
+}
+
+.dv-hotarea-handle-se {
+    bottom: -4px;
+    right: -4px;
+    cursor: nwse-resize;
+}
+
+.dv-hotarea-handle-sw {
+    bottom: -4px;
+    left: -4px;
+    cursor: nesw-resize;
+}
+
+/* 复用链接选择弹窗（mobileDecorate/nav/LinkSelectModal）的样式 */
+.mobile-nav-link-select {
+    display: flex;
+    gap: 10px;
+    min-height: 360px;
+
+    &__tabs {
+        width: 150px;
+        flex: none;
+        border: 1px solid #eee;
+        border-radius: 4px;
+        padding: 4px 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    &__tab {
+        height: 36px;
+        line-height: 36px;
+        padding: 0 14px;
+        cursor: pointer;
+        color: #666;
+
+        &.active {
+            background: #e6f4ff;
+            color: #1677ff;
+            font-weight: 500;
+        }
+    }
+
+    &__content {
+        flex: 1;
+        min-width: 0;
+        border: 1px solid #eee;
+        border-radius: 4px;
+        padding: 12px;
+    }
+
+    &__list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+}
+
+
+/* 商品多选（原版 ProductSelect 弹窗的轻量实现） */
+.dv-product-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+
+    .ant-tag {
+        margin: 0;
+    }
+}
+
+.dv-product-picker-list {
+    max-height: 320px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+}
+
+.dv-product-picker-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid #eee;
+    border-radius: 4px;
+    cursor: pointer;
+
+    &.active {
+        border-color: #155bd4;
+        background: #f0f6ff;
+    }
+
+    .pick-box {
+        width: 16px;
+        height: 16px;
+        border: 1px solid #d9d9d9;
+        border-radius: 2px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        color: #fff;
+        flex: none;
+    }
+
+    &.active .pick-box {
+        background: #155bd4;
+        border-color: #155bd4;
+    }
+
+    img {
+        width: 40px;
+        height: 40px;
+        object-fit: cover;
+        border-radius: 2px;
+        flex: none;
+        background: #f5f5f5;
+    }
+
+    .pick-name {
+        font-size: 13px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        flex: 1;
+    }
+}
+
+
+/* 原版图标模板单选（选择模板 / 指示器样式） */
+.dv-tpl-group {
+    .ant-radio-button-wrapper {
+        height: 32px;
+        padding: 0 9px;
+        line-height: 30px;
+    }
+
+    .dv-tpl-ico {
+        display: inline-flex;
+        align-items: center;
+        height: 30px;
+        vertical-align: top;
+    }
+}
+
+/* 原版 el-slider show-input 布局 */
+.dv-range-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+
+    .ant-slider {
+        flex: 1;
+        margin: 4px 6px;
+        min-width: 0;
+    }
+}
+
+
+/* 画布悬停/选中边框（原版 .module-ad-con:before）仅作提示，不拦截轮播悬停与分页点击 */
+.modules-item .module-ad-con:before,
+.modules-item .module-ad-con:after {
+    pointer-events: none;
+}
+
+/* 原版 ProductSelect 商品缩略图网格 */
+.dec-goods-group .dec-goods-group-item .dec-goods-group-item-con .del-item {
+    line-height: 1;
+}
+
+.dec-goods-group .dec-goods-group-item .del-item-x {
+    display: block;
+    font-size: 12px;
+    line-height: 12px;
+    cursor: pointer;
+}
+
+.dec-goods-group .dec-goods-group-item.dec-goods-group-add .item-goods-con a {
+    color: #666;
+    font-size: 18px;
+}
+
+.dec-goods-group .dec-goods-group-item .dv-goods-id {
+    display: inline-block;
+    max-width: 100%;
+    padding: 0 2px;
+    overflow: hidden;
+    color: #999;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dec-goods-group .dec-goods-group-item-goods {
+    cursor: move;
+}
+
+.dec-goods-group .dec-goods-group-item-goods:active {
+    opacity: 0.6;
+}

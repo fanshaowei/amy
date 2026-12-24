@@ -1,0 +1,62 @@
+# spring配置
+spring:
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  datasource:
+    druid:
+      stat-view-servlet:
+        enabled: true
+        loginUsername: root
+        loginPassword: fansw!@#
+    dynamic:
+      druid:
+        initial-size: 5
+        min-idle: 5
+        maxActive: 20
+        maxWait: 60000
+        connectTimeout: 30000
+        socketTimeout: 60000
+        validationQuery: SELECT 1 FROM DUAL
+        testWhileIdle: true
+        testOnBorrow: false
+        testOnReturn: false
+      datasource:
+          # 主库数据源：商城库 amy_shop（表名/字段保持 Tigshop PHP 版兼容）
+          master:
+            driver-class-name: com.mysql.cj.jdbc.Driver
+            url: jdbc:mysql://localhost:3306/amy_shop?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
+            username: root
+            password: fansw!@#
+
+# mybatis 配置由 amy-common-core 的 MybatisPlusConfig 统一提供：
+#   - 分页插件 PaginationInnerInterceptor(MySQL)
+#   - typeAliasesPackage = com.amy.**.domain
+#   - mapperLocations = classpath*:mapper/**/*Mapper.xml
+#   - 逻辑删除 0=存在 / 1=删除
+# 此处无需重复配置。
+
+# 商城业务配置（ShopConfig，支持 Nacos 热更新）
+shop:
+  file-server-domain: http://127.0.0.1:18080
+  swagger-enabled: true
+  token:
+    secret: amy-shop-jwt-secret-change-me-in-prod
+    expire-seconds: 1296000
+
+# springdoc配置
+springdoc:
+  gatewayUrl: http://localhost:18080/${spring.application.name}
+  api-docs:
+    enabled: true
+  info:
+    title: '商城管理后台接口文档'
+    description: 'amy-shop-admin 商城管理后台接口（Tigshop Java 改造）'
+    contact:
+      name: amy
+      url: https://amy.vip

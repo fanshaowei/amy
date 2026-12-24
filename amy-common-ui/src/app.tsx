@@ -357,7 +357,57 @@ const ROUTE_PERMISSIONS: Record<string, string> = {
     '/system/log/logininfor': 'system:logininfor:list',
     '/monitor/job': 'monitor:job:list',
     '/monitor/job-log': 'monitor:job:list',
-    '/monitor/online': 'monitor:online:list'
+    '/monitor/online': 'monitor:online:list',
+    // 商城管理（P1 商品主数据 + P2 交易）
+    '/shop/goods/product': 'shop:product:list',
+    '/shop/goods/category': 'shop:category:list',
+    '/shop/goods/brand': 'shop:brand:list',
+    '/shop/goods/group': 'shop:productGroup:list',
+    '/shop/goods/comment': 'shop:comment:list',
+    '/shop/goods/attrTpl': 'shop:productAttributesTpl:list',
+    '/shop/goods/services': 'shop:productServices:list',
+    '/shop/inventory/inventoryLog': 'shop:productInventoryLog:list',
+    '/shop/quotation/enquiry': 'shop:priceInquiry:list',
+    // 营销管理按原版 promotion.ts 归位（仅 优惠券 / 限时秒杀 / 余额充值 三项）
+    '/shop/promotion/coupon/list': 'shop:coupon:list',
+    '/shop/promotion/seckill/list': 'shop:seckill:list',
+    '/shop/promotion/recharge_setting/list': 'shop:rechargeSetting:list',
+    // 装修：主题风格 / 移动端装修（分类页）/ 分类导航
+    '/shop/decorate/page': 'shop:mobileDecorate:list',
+    '/shop/decorate/editor': 'shop:mobileDecorate:edit',
+    '/shop/decorate/mobileNav': 'shop:mobileNav:list',
+    '/shop/decorate/classify': 'shop:categoryDecorate:query',
+    '/shop/decorate/mobileCatNav': 'shop:mobileCatNav:list',
+    '/shop/decorate/themeStyle': 'shop:themeStyle:query',
+    '/shop/trade/order': 'shop:order:list',
+    '/shop/trade/orderExport': 'shop:orderExport:list',
+    '/shop/trade/aftersales': 'shop:aftersales:list',
+    // P3 会员中心增强（菜单分组对齐原版 authority 表）
+    '/shop/user/userList': 'shop:user:list',
+    '/shop/user/level': 'shop:userRank:list',
+    '/shop/user/feedback': 'shop:feedback:list',
+    '/shop/user/messageLog': 'shop:userMessageLog:list',
+    '/shop/user/levelLog': 'shop:userRankLog:list',
+    '/shop/finance/funds/accountPanel': 'shop:accountPanel:list',
+    '/shop/finance/funds/withdrawApply': 'shop:userWithdrawApply:list',
+    '/shop/finance/funds/rechargeOrder': 'shop:userRechargeOrder:list',
+    '/shop/finance/funds/pointLog': 'shop:userPointsLog:list',
+    '/shop/certification/list': 'shop:userCompany:list',
+    // 归位前的旧链接（config.ts 已 redirect 到新路径）
+    '/shop/user/pointLog': 'shop:userPointsLog:list',
+    '/shop/user/certification': 'shop:userCompany:list',
+    // 商城设置前三项共用查询权限（订单设置沿用自身权限点）
+    '/shop/setting/config/base-basic': 'shop:settingConfig:query',
+    '/shop/setting/config/base-product': 'shop:settingConfig:query',
+    '/shop/setting/config/base-shopping': 'shop:settingConfig:query',
+    '/shop/setting/config/order': 'shop:orderConfig:query',
+    // 系统设置：原版 authority 38 config（系统设置）下的前三项
+    '/shop/setting/system/global-setting': 'shop:systemGlobal:query',
+    '/shop/setting/system/login-setting': 'shop:systemLogin:query',
+    '/shop/setting/system/payment-setting': 'shop:systemPayment:query',
+    '/shop/setting/shipping/shippingTpl': 'shop:shippingTpl:list',
+    '/shop/setting/shipping/shippingType': 'shop:shippingType:list',
+    '/shop/setting/shipping/logistics': 'shop:logistics:list'
 };
 
 function hasRoutePermission(path: string, permissions: string[]) {

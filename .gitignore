@@ -46,3 +46,6 @@ nbdist/
 !*/build/*.xml
 
 */node_modules/
+
+# 商城会员端本地上传文件目录（ShopUploadService：shop.upload-dir 默认 uploads）
+amy-shop/amy-shop-admin/uploads/

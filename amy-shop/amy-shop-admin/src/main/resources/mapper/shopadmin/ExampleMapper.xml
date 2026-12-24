@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.amy.shopadmin.mapper.ExampleMapper">
+
+    <resultMap type="com.amy.shopadmin.domain.entity.Example" id="ExampleResult">
+        <id     property="exampleId"   column="example_id"   />
+        <result property="exampleName" column="example_name" />
+        <result property="examplePic"  column="example_pic"  />
+        <result property="exampleDesc" column="example_desc" />
+        <result property="sortOrder"   column="sort_order"   />
+        <result property="isShow"      column="is_show"      />
+        <result property="status"      column="status"       />
+    </resultMap>
+
+    <sql id="selectExampleVo">
+        select example_id, example_name, example_pic, example_desc,
+               sort_order, is_show, status
+        from example
+    </sql>
+
+    <!--
+        复杂条件统一通过 @Param("entity") 传入；
+        ${entity.params.dataScope} 预留给 @DataScope 切面注入数据权限 SQL 片段。
+    -->
+    <sql id="exampleWhere">
+        <where>
+            <if test="entity.exampleName != null and entity.exampleName != ''">
+                and example_name like concat('%', #{entity.exampleName}, '%')
+            </if>
+            <if test="entity.isShow != null">
+                and is_show = #{entity.isShow}
+            </if>
+            <if test="entity.status != null">
+                and status = #{entity.status}
+            </if>
+            <if test="entity.params != null and entity.params.dataScope != null and entity.params.dataScope != ''">
+                ${entity.params.dataScope}
+            </if>
+        </where>
+    </sql>
+
+    <!-- 分页列表：第一个参数是 MP 的 Page，由拦截器自动完成 count + limit，此处不要写 limit -->
+    <select id="selectExampleList" resultMap="ExampleResult">
+        <include refid="selectExampleVo"/>
+        <include refid="exampleWhere"/>
+        order by sort_order asc, example_id desc
+    </select>
+
+    <!-- 导出列表：不分页 -->
+    <select id="selectExampleExportList" resultMap="ExampleResult">
+        <include refid="selectExampleVo"/>
+        <include refid="exampleWhere"/>
+        order by sort_order asc, example_id desc
+    </select>
+
+</mapper>

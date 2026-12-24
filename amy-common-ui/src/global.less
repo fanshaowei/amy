@@ -1,0 +1,8 @@
+/*
+ * 商城管理页面（ShopPage）自带内边距，ProLayout 内容区默认还会叠加
+ * 上下 32px、左右 40px 的留白，导致四周空隙过大、浪费可视空间。
+ * 命中商城页面时去掉为 ProLayout 外层留白，统一由 .shop-page 控制边距。
+ */
+.ant-pro-layout-content:has(.shop-page) {
+    padding: 0;
+}

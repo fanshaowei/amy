@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.amy.shopadmin.mapper.ShippingTypeMapper">
+
+    <select id="selectPageList" resultType="com.amy.shopadmin.domain.entity.ShippingType">
+        select * from shipping_type
+        <where>
+            <if test="keyword != null and keyword != ''">
+                and shipping_type_name like concat('%', #{keyword}, '%')
+            </if>
+            <if test="shopId != null and shopId > 0">and shop_id = #{shopId}</if>
+        </where>
+        order by sort_order asc, shipping_type_id asc
+    </select>
+
+</mapper>

@@ -1,0 +1,103 @@
+.setting-config-page {
+    /* 分区卡片：对应原版 content_wrapper / title */
+    .setting-config-section {
+        margin-bottom: 14px;
+        background: #fff;
+        border: 1px solid #e8ecf2;
+        border-radius: 12px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        overflow: hidden;
+
+        &__head {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 20px;
+            background: #f7f9fc;
+            border-bottom: 1px solid #eef1f5;
+        }
+
+        &__bar {
+            width: 3px;
+            height: 14px;
+            border-radius: 2px;
+            flex: none;
+            background: var(--shop-primary, #4f7d6d);
+        }
+
+        &__title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1f2329;
+        }
+
+        &__body {
+            padding: 20px 22px 2px;
+        }
+    }
+
+    .setting-config-form {
+        .ant-form-item {
+            margin-bottom: 22px;
+        }
+
+        .ant-form-item-label > label {
+            font-size: 13px;
+            color: #3d4554;
+        }
+
+        .ant-form-item-extra {
+            margin-top: 6px;
+            font-size: 12px;
+            line-height: 1.7;
+            color: #8c95a3;
+        }
+    }
+
+    /* 原版 TigInput 前后缀说明句式，如「每 100 积分，可抵扣 [ ] 元现金」 */
+    .setting-config-inline {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+        font-size: 13px;
+        color: #3d4554;
+    }
+
+    /* 原版 wechat-config 灰底内嵌区（版权信息 / 技术支持标识） */
+    .setting-config-nested {
+        width: 600px;
+        max-width: 100%;
+        padding: 14px 18px;
+        background: #f5f7fa;
+        border-radius: 6px;
+
+        &__extra {
+            margin-top: 10px;
+            font-size: 12px;
+            line-height: 1.7;
+            color: #8c95a3;
+        }
+    }
+
+    /* 内嵌区紧贴上一行 radio，视觉上属于同一配置项 */
+    .setting-config-nested-item {
+        margin-top: -12px;
+    }
+
+    .setting-config-footer {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 20px;
+        background: #fff;
+        border: 1px solid #e8ecf2;
+        border-radius: 12px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+
+        &__hint {
+            font-size: 12px;
+            color: #8c95a3;
+        }
+    }
+}

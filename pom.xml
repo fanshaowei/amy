@@ -272,6 +272,7 @@
     <modules>
         <module>amy-common-modules</module>
         <module>amy-biz-ylp-spas-project/amy-biz-spas-modules</module>
+        <module>amy-shop/amy-shop-admin</module>
     </modules>
     <packaging>pom</packaging>
 

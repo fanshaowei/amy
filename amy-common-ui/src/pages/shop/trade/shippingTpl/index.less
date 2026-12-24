@@ -1,0 +1,524 @@
+/* 运费模板：列表行内编辑 + 抽屉规则编辑（对齐 Tigshop 原版并统一商城视觉） */
+.shipping-tpl-page {
+    --tpl-primary: var(--shop-primary, #4f7d6d);
+
+    .tpl-name-cell {
+        flex-wrap: nowrap;
+    }
+
+    .tpl-name-text {
+        color: #1f2329;
+        font-size: 13px;
+        font-weight: 500;
+
+        .ant-typography-edit {
+            color: #8c95a3;
+
+            &:hover {
+                color: var(--tpl-primary);
+            }
+        }
+    }
+
+    .tpl-tag {
+        margin-inline-end: 0;
+        font-size: 12px;
+        line-height: 20px;
+    }
+
+    .tpl-muted-text {
+        color: #4e5969;
+        font-size: 13px;
+    }
+}
+
+/* 抽屉内部（通过 .tpl-drawer-body / .tpl-drawer-footer 作用域） */
+.tpl-drawer-body {
+    --tpl-primary: var(--shop-primary, #4f7d6d);
+    min-height: 100%;
+    padding: 20px;
+    background: #f5f7fa;
+
+    .ant-form-item {
+        margin-bottom: 16px;
+    }
+
+    .ant-form-item-label > label {
+        color: #4e5969;
+        font-size: 13px;
+    }
+
+    .ant-form-item-extra {
+        font-size: 12px;
+        color: #8c95a3;
+        margin-top: 4px;
+    }
+}
+
+.tpl-section {
+    margin-bottom: 16px;
+    background: #fff;
+    border: 1px solid #e8ecf2;
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
+
+    &:last-child {
+        margin-bottom: 0;
+    }
+
+    &__head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 20px;
+        background: #f7f9fc;
+        border-bottom: 1px solid #eef1f5;
+    }
+
+    &__bar {
+        width: 3px;
+        height: 14px;
+        border-radius: 2px;
+        background: var(--tpl-primary, #4f7d6d);
+        flex: none;
+    }
+
+    &__title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #1f2329;
+    }
+
+    &__desc {
+        font-size: 12px;
+        color: #8c95a3;
+        margin-left: 2px;
+    }
+
+    &__body {
+        padding: 18px 20px 4px;
+    }
+}
+
+.tpl-pricing-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+
+    .tpl-field-label {
+        font-size: 13px;
+        color: #4e5969;
+    }
+
+    .ant-radio-wrapper {
+        font-size: 13px;
+    }
+}
+
+.tpl-hint {
+    font-size: 12px;
+    color: #8c95a3;
+}
+
+.tpl-free-tip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: #4e5969;
+    background: #f0faf5;
+    border: 1px solid #cdebd9;
+    border-radius: 8px;
+
+    &__dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #2f9e63;
+        flex: none;
+    }
+}
+
+.tpl-type-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.tpl-type-card {
+    border: 1px solid #e3e8ef;
+    border-radius: 8px;
+    background: #fff;
+    overflow: hidden;
+    transition: border-color 0.15s, box-shadow 0.15s;
+
+    &.is-disabled {
+        background: #fbfcfd;
+
+        .tpl-type-card__dot {
+            background: #c3cad5;
+        }
+
+        .tpl-type-card__head {
+            border-bottom-color: transparent;
+        }
+    }
+
+    &__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 14px;
+        background: #f8fafc;
+        border-bottom: 1px solid #eef1f5;
+    }
+
+    &__title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        font-size: 13px;
+        font-weight: 600;
+        color: #1f2329;
+    }
+
+    &__dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--tpl-primary, #4f7d6d);
+        flex: none;
+    }
+
+    &__desc {
+        font-size: 12px;
+        font-weight: 400;
+        color: #8c95a3;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__state {
+        font-size: 12px;
+        color: #8c95a3;
+
+        &.is-on {
+            color: #2f9e63;
+        }
+    }
+
+    &__body {
+        padding: 14px 14px 8px;
+    }
+
+    &__disabled-tip {
+        padding: 10px 14px 12px;
+        font-size: 12px;
+        color: #9aa3b0;
+    }
+}
+
+.tpl-default-rule {
+    padding: 10px 12px;
+    background: #f7f9fc;
+    border: 1px solid #eef1f5;
+    border-radius: 6px;
+    margin-bottom: 12px;
+
+    &__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+    }
+
+    .tpl-rule-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #1f2329;
+    }
+
+    .tpl-rule-tip {
+        font-size: 12px;
+        color: #9aa3b0;
+    }
+}
+
+.tpl-sentence {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 13px;
+    color: #4e5969;
+    line-height: 30px;
+}
+
+.tpl-num-inline {
+    width: 82px;
+
+    .ant-input-number-input {
+        height: 28px;
+        padding: 0 8px;
+        text-align: center;
+    }
+}
+
+.tpl-area-table {
+    margin-top: 2px;
+    overflow: hidden;
+
+    .ant-table {
+        font-size: 13px;
+    }
+
+    .ant-table-thead > tr > th {
+        padding: 8px 8px !important;
+        background: #f7f9fc !important;
+        color: #4e5969;
+        font-size: 12px;
+        font-weight: 500;
+        white-space: nowrap;
+        border-inline-end-color: #eef1f5 !important;
+        border-bottom-color: #e9edf3 !important;
+    }
+
+    .ant-table-tbody > tr > td {
+        padding: 6px 8px !important;
+        border-inline-end-color: #f0f3f7 !important;
+        border-bottom-color: #f0f3f7 !important;
+        vertical-align: middle;
+    }
+
+    .ant-input-number {
+        width: 100%;
+    }
+
+    .ant-input-number-input {
+        height: 26px;
+        padding: 0 6px;
+        font-size: 13px;
+    }
+}
+
+.tpl-region-cell {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 2px 0;
+
+    .tpl-region-names {
+        flex: 1;
+        min-width: 0;
+        font-size: 12px;
+        color: #1f2329;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .tpl-region-empty {
+        flex: 1;
+        font-size: 12px;
+        color: #d4380d;
+    }
+
+    .tpl-region-edit {
+        flex: none;
+        padding: 0 2px;
+        height: auto;
+        font-size: 12px;
+        color: var(--tpl-primary, #4f7d6d);
+    }
+}
+
+.tpl-area-empty {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: #8c95a3;
+    background: #fafbfc;
+    border: 1px dashed #e3e8ef;
+    border-radius: 6px;
+}
+
+.tpl-add-area {
+    margin-top: 4px;
+    padding-left: 0;
+    font-size: 13px;
+    color: var(--tpl-primary, #4f7d6d);
+}
+
+.tpl-drawer-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+}
+
+/* 地区选择弹窗 */
+.tpl-region-picker {
+    --tpl-primary: var(--shop-primary, #4f7d6d);
+
+    &__bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 10px;
+    }
+
+    &__summary {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #1f2329;
+    }
+
+    &__count {
+        font-size: 12px;
+        color: var(--tpl-primary, #4f7d6d);
+        background: color-mix(in srgb, var(--tpl-primary, #4f7d6d) 10%, #fff);
+        border-radius: 10px;
+        padding: 0 8px;
+        line-height: 20px;
+    }
+
+    &__tip {
+        margin-top: 8px;
+        font-size: 12px;
+        color: #8c95a3;
+    }
+
+    &__selected {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        max-height: 132px;
+        overflow-y: auto;
+        margin-top: 10px;
+        padding: 10px 12px;
+        background: #f7f9fc;
+        border: 1px solid #eef1f5;
+        border-radius: 6px;
+        min-height: 44px;
+    }
+}
+
+.tpl-region-tag {
+    margin-inline-end: 0;
+    font-size: 12px;
+    color: #1f2329;
+    background: #fff;
+    border: 1px solid #e3e8ef;
+}
+
+.tpl-tag-hidden {
+    display: none;
+}
+
+/* Cascader 内嵌在弹窗中展开（参考原版 SelectRegion 的固定面板形态） */
+.tpl-region-cascader-wrap {
+    position: relative;
+    min-height: 340px;
+
+    .tpl-region-cascader {
+        width: 100%;
+
+        /* 多选模式下已选标签在弹窗下方单独展示，顶部只保留搜索输入框，需铺满整行 */
+        .ant-select-selector {
+            width: 100%;
+            min-height: 36px;
+            padding: 0 11px;
+            border-radius: 8px;
+        }
+
+        .ant-select-selection-search {
+            inset-inline-start: 11px;
+            inset-inline-end: 11px;
+        }
+
+        .ant-select-selection-search-input {
+            font-size: 13px;
+        }
+
+        .ant-select-selection-placeholder {
+            inset-inline-start: 11px;
+            inset-inline-end: 11px;
+        }
+    }
+
+    .ant-cascader-dropdown {
+        position: relative !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        min-width: 100% !important;
+        max-width: 100% !important;
+        margin-top: 8px;
+        padding: 4px 0;
+        background: #fff;
+        border: 1px solid #e3e8ef;
+        border-radius: 8px;
+        box-shadow: none;
+
+        .ant-cascader-menus {
+            display: flex;
+            flex-wrap: nowrap;
+            height: 320px;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        .ant-cascader-menu {
+            flex: 1 0 200px;
+            height: 320px;
+            min-width: 200px;
+            margin: 0;
+            padding: 4px 0;
+            overflow-y: auto;
+            border-inline-end: 1px solid #f0f3f7;
+
+            &:last-child {
+                border-inline-end: none;
+            }
+        }
+
+        .ant-cascader-menu-item {
+            font-size: 13px;
+            height: 30px;
+            line-height: 30px;
+        }
+
+        .ant-cascader-menu-item-active {
+            background: color-mix(in srgb, var(--tpl-primary, #4f7d6d) 10%, #fff);
+            font-weight: 500;
+        }
+
+        .ant-cascader-menu-item-disabled {
+            color: #c3cad5;
+            cursor: not-allowed;
+        }
+
+        .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+            background: color-mix(in srgb, var(--tpl-primary, #4f7d6d) 10%, #fff);
+        }
+    }
+}

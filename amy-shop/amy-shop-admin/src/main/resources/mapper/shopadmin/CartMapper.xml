@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.amy.shopadmin.mapper.CartMapper">
+
+    <!-- 购物车列表：关联商品/SKU，带出实时价格、库存、商品名、上下架状态 -->
+    <select id="selectCartList" resultType="map">
+        select c.cart_id, c.user_id, c.product_id, c.product_sn, c.pic_thumb,
+               c.market_price, c.original_price, c.quantity, c.sku_id, c.sku_data, c.extra_sku_data,
+               c.product_type, c.is_checked, c.shop_id, c.type, c.salesman_id,
+               p.product_name, p.product_status, p.shop_id as p_shop_id,
+               p.product_price, p.market_price, p.promote_price, p.is_promote,
+               p.promote_start_date, p.promote_end_date, p.product_stock,
+               p.shipping_tpl_id, p.vendor_id,
+               s.sku_price, s.sku_stock, s.sku_sn, s.sku_value
+        from cart c
+        left join product p on p.product_id = c.product_id
+        left join product_sku s on s.sku_id = c.sku_id
+        where c.user_id = #{userId}
+        <if test="isChecked != null and isChecked">
+            and c.is_checked = 1
+        </if>
+        <if test="type != null">
+            and c.type = #{type}
+        </if>
+        <if test="productId != null and productId > 0">
+            and c.product_id = #{productId}
+        </if>
+        order by c.shop_id asc, c.update_time desc, c.cart_id desc
+    </select>
+
+    <!-- 按店铺分组的购物车（结算页）：同 selectCartList，仅选中项 -->
+    <select id="selectCartListGroupByShop" resultType="map">
+        select c.cart_id, c.user_id, c.product_id, c.product_sn, c.pic_thumb,
+               c.market_price, c.original_price, c.quantity, c.sku_id, c.sku_data, c.extra_sku_data, c.salesman_id,
+               c.product_type, c.is_checked, c.shop_id, c.type,
+               p.product_name, p.product_status, p.product_price, p.market_price,
+               p.promote_price, p.is_promote, p.product_stock, p.shipping_tpl_id,
+               p.vendor_id, p.card_group_id, p.free_shipping, p.fixed_shipping_fee,
+               s.sku_price, s.sku_stock, s.sku_sn, s.sku_value
+        from cart c
+        left join product p on p.product_id = c.product_id
+        left join product_sku s on s.sku_id = c.sku_id
+        where c.user_id = #{userId} and c.is_checked = 1
+        <if test="type != null">
+            and c.type = #{type}
+        </if>
+        order by c.shop_id asc, c.cart_id asc
+    </select>
+
+</mapper>

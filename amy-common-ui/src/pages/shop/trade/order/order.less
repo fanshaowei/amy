@@ -1,0 +1,567 @@
+/* 订单管理列表：对齐 Tigshop 原版（状态标签页 + 筛选区 + 订单分组表格） */
+.shop-order-list {
+    --order-primary: var(--shop-primary, #4f7d6d);
+    --order-border: #e8ecf2;
+    --order-soft-border: #f0f3f7;
+    --order-text: #1f2329;
+
+    min-width: 0;
+
+    /* 状态标签页 */
+    .order-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 12px;
+    }
+
+    .order-tab {
+        min-width: 46px;
+        height: 28px;
+        padding: 0 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        color: #4e5969;
+        background: #fff;
+        border: 1px solid var(--order-border);
+        border-radius: 6px;
+        cursor: pointer;
+        user-select: none;
+        transition: all 0.15s;
+
+        &:hover {
+            color: var(--order-primary);
+            border-color: color-mix(in srgb, var(--order-primary) 45%, #fff);
+        }
+
+        &.is-active {
+            color: var(--order-primary);
+            background: color-mix(in srgb, var(--order-primary) 10%, #fff);
+            border-color: var(--order-primary);
+            font-weight: 600;
+        }
+    }
+
+    /* 筛选区 */
+    .order-filter-card {
+        padding: 14px 18px 4px;
+        margin-bottom: 12px;
+        background: #f5f7fa;
+        border: 1px solid #e9edf3;
+        border-radius: 10px;
+    }
+
+    .order-filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 18px;
+    }
+
+    .order-filter-item {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        margin-bottom: 10px;
+
+        > label {
+            flex: none;
+            width: 82px;
+            padding-right: 8px;
+            text-align: right;
+            color: #4e5969;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .order-filter-control {
+            width: 190px;
+        }
+
+        &.is-keyword .order-filter-control {
+            width: 225px;
+        }
+
+        &.is-date .order-filter-control {
+            width: 255px;
+        }
+
+        .ant-select,
+        .ant-picker {
+            width: 100%;
+        }
+    }
+
+    .order-filter-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .order-search-trigger {
+        color: #8c95a3;
+        cursor: pointer;
+
+        &:hover {
+            color: var(--order-primary);
+        }
+    }
+
+    .order-mark-option {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    /* 工具栏 */
+    .order-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 32px;
+        margin-bottom: 10px;
+    }
+
+    .order-toolbar-selected {
+        font-size: 13px;
+        color: #4e5969;
+
+        b {
+            color: var(--order-primary);
+            font-weight: 600;
+        }
+    }
+
+    /* 表格容器 */
+    .order-table-scroll {
+        overflow-x: auto;
+        padding-bottom: 2px;
+    }
+
+    .order-table-inner {
+        min-width: 1020px;
+    }
+
+    .order-table {
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+    }
+
+    .order-head-card {
+        margin-bottom: 10px;
+        background: #f7f9fc;
+        border: 1px solid var(--order-border);
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .order-table--head th {
+        padding: 11px 12px;
+        background: #f7f9fc;
+        color: #5a6472;
+        font-size: 13px;
+        font-weight: 600;
+        text-align: left;
+        white-space: nowrap;
+        border-right: 1px solid #eef1f5;
+
+        &:last-child {
+            border-right: none;
+        }
+    }
+
+    .order-th-right {
+        text-align: right !important;
+    }
+
+    .order-head-th {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .order-sort-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 0;
+        border: none;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+
+        &:hover {
+            color: var(--order-primary);
+        }
+    }
+
+    .order-sort-hint {
+        margin-left: 2px;
+        color: #9aa3b0;
+        font-size: 12px;
+        font-weight: 400;
+    }
+
+    .order-sort-icons {
+        display: inline-flex;
+        flex-direction: column;
+        font-size: 9px;
+        line-height: 0.7;
+        color: #c5ccd6;
+
+        .is-on {
+            color: var(--order-primary);
+        }
+    }
+
+    /* 订单卡片（一单一表，首行订单信息 + 商品行） */
+    .order-card {
+        margin-bottom: 12px;
+        background: #fff;
+        border: 1px solid var(--order-border);
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+
+        &.is-deleted {
+            background: #fbfcfd;
+        }
+    }
+
+    .order-row-head th {
+        padding: 9px 12px;
+        background: #f8fafc;
+        font-size: 13px;
+        font-weight: 400;
+        text-align: left;
+        border-bottom: 1px solid var(--order-soft-border);
+    }
+
+    .order-head-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        color: #4e5969;
+        font-size: 12.5px;
+        line-height: 22px;
+    }
+
+    .order-head-sn {
+        color: var(--order-text);
+        font-weight: 500;
+    }
+
+    .order-head-mark {
+        font-size: 13px;
+    }
+
+    .order-head-divider {
+        display: inline-block;
+        width: 1px;
+        height: 12px;
+        background: #e3e8ef;
+    }
+
+    .order-head-tags {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+
+        .order-tag {
+            margin-inline-end: 0;
+            font-size: 12px;
+            line-height: 20px;
+        }
+
+        .order-tag--source {
+            text-transform: uppercase;
+        }
+    }
+
+    .order-head-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 6px;
+    }
+
+    .order-link-btn.ant-btn {
+        height: 26px;
+        padding: 0 9px;
+        font-size: 12px;
+        color: var(--order-primary);
+        background: color-mix(in srgb, var(--order-primary) 8%, #fff);
+        border-radius: 4px;
+
+        &:hover {
+            color: var(--order-primary) !important;
+            background: color-mix(in srgb, var(--order-primary) 15%, #fff) !important;
+        }
+    }
+
+    .order-card .order-table tbody td {
+        padding: 12px;
+        vertical-align: middle;
+        background: #fff;
+        border-right: 1px solid var(--order-soft-border);
+        border-bottom: 1px solid var(--order-soft-border);
+        font-size: 13px;
+        color: var(--order-text);
+        text-align: left;
+
+        &:last-child {
+            border-right: none;
+        }
+    }
+
+    .order-card .order-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .order-item-empty {
+        color: #9aa3b0;
+        font-size: 12px;
+    }
+
+    /* 商品卡片列 */
+    .order-product {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .order-product__img {
+        flex: none;
+        width: 50px;
+        height: 50px;
+        object-fit: cover;
+        background: #fafbfc;
+        border: 1px solid #eef1f5;
+        border-radius: 4px;
+    }
+
+    .order-product__img--empty {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #b0b8c3;
+        font-size: 11px;
+    }
+
+    .order-product__main {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .order-product__name {
+        overflow: hidden;
+        color: #333;
+        font-size: 12px;
+        line-height: 1.5;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .order-product__sku {
+        margin-top: 2px;
+        overflow: hidden;
+        color: #999;
+        font-size: 12px;
+        line-height: 1.5;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+
+        em {
+            margin: 0 2px;
+            color: #d9dee7;
+            font-style: normal;
+        }
+    }
+
+    .order-virtual-tag {
+        margin-top: 4px;
+        font-size: 11px;
+    }
+
+    .order-product__price {
+        flex: none;
+        text-align: right;
+        color: var(--order-text);
+        font-size: 13px;
+        line-height: 1.6;
+        white-space: nowrap;
+    }
+
+    .order-product__qty {
+        color: #8c95a3;
+        font-size: 12px;
+    }
+
+    /* 订单金额列 */
+    .order-td-amount {
+        text-align: right !important;
+    }
+
+    .order-amount__total {
+        color: var(--order-text);
+        font-size: 14px;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .order-amount__fee {
+        margin-top: 2px;
+        color: #999;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    /* 会员名称列 */
+    .order-td-member {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    /* 收货人信息列 */
+    .order-consignee {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        color: #999;
+        font-size: 12px;
+        line-height: 1.6;
+
+        .order-consignee__value {
+            color: #333;
+        }
+
+        .order-address {
+            display: flex;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .order-address__value {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            color: #333;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .order-mobile {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .order-mobile__eye {
+            color: #b0b8c3;
+            font-size: 12px;
+            cursor: pointer;
+
+            &:hover {
+                color: var(--order-primary);
+            }
+        }
+    }
+
+    /* 物流/支付信息列 */
+    .order-pay {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        line-height: 1.7;
+
+        .order-logistics {
+            overflow: hidden;
+            font-size: 12px;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+
+            .is-gray {
+                color: #999;
+            }
+        }
+    }
+
+    /* 订单状态列 */
+    .order-status {
+        font-size: 13px;
+        white-space: nowrap;
+
+        &.is-orange {
+            color: #ed6a0c;
+        }
+
+        &.is-black {
+            color: #333;
+        }
+
+        &.is-gray {
+            color: #999;
+        }
+
+        &.is-green {
+            color: #31c19e;
+        }
+    }
+
+    /* 操作列 */
+    .order-actions {
+        display: flex;
+        flex-direction: row-reverse;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 6px 4px;
+    }
+
+    .order-action-btn.ant-btn {
+        height: 24px;
+        padding: 0 7px;
+        font-size: 12px;
+        color: var(--order-primary) !important;
+        background: color-mix(in srgb, var(--order-primary) 8%, #fff) !important;
+        border-radius: 4px;
+
+        &:hover {
+            color: var(--order-primary) !important;
+            background: color-mix(in srgb, var(--order-primary) 15%, #fff) !important;
+        }
+
+        &.is-danger {
+            color: #f23030 !important;
+            background: rgba(242, 48, 48, 0.06) !important;
+
+            &:hover {
+                color: #f23030 !important;
+                background: rgba(242, 48, 48, 0.13) !important;
+            }
+        }
+    }
+
+    /* 空态与分页 */
+    .order-empty {
+        padding: 46px 0;
+        background: #fff;
+        border: 1px solid var(--order-border);
+        border-radius: 10px;
+        text-align: center;
+    }
+
+    .order-pagination {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 14px;
+    }
+}

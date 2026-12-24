@@ -1,0 +1,146 @@
+.user-detail-drawer {
+  .ant-drawer-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+
+  .ant-drawer-body {
+    padding: 16px 20px 24px;
+    background: #f6f7f9;
+  }
+
+  .user-detail-card {
+    padding: 18px 20px 20px;
+    margin-bottom: 16px;
+    background: #fff;
+    border: 1px solid #eceef2;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  .user-detail-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .user-detail-card-title {
+    padding-left: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 18px;
+    color: #323233;
+    border-left: 4px solid var(--ant-color-primary, #1677ff);
+  }
+
+  .user-detail-basic {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+  }
+
+  .user-detail-basic-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .user-detail-name {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 24px;
+    color: #1f2329;
+  }
+
+  .user-detail-rank {
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 18px;
+    color: #8c8c8c;
+  }
+
+  .user-detail-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 20px;
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 20px;
+    color: #323233;
+
+    > span {
+      min-width: 0;
+      word-break: break-all;
+    }
+
+    // 邮箱单独占一行，避免长邮箱被折断
+    > span:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .user-detail-label {
+    color: #8c8c8c;
+  }
+
+  .user-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 20px;
+    font-size: 14px;
+    line-height: 22px;
+  }
+
+  .user-detail-field {
+    min-width: 0;
+    word-break: break-all;
+    color: #323233;
+
+    &.is-full {
+      grid-column: 1 / -1;
+    }
+  }
+
+  // 会员资料两列信息
+  .user-detail-grid.is-two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .user-detail-stats {
+    display: flex;
+    gap: 12px;
+  }
+
+  .user-detail-stat {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 16px;
+    background: #f7f8fa;
+    border-radius: 8px;
+  }
+
+  .user-detail-stat-label {
+    font-size: 13px;
+    line-height: 18px;
+    color: #8c8c8c;
+  }
+
+  .user-detail-stat-value {
+    margin-top: 6px;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 26px;
+    color: var(--ant-color-primary, #1677ff);
+    word-break: break-all;
+  }
+
+  .user-detail-loading {
+    padding: 32px 0;
+    text-align: center;
+    color: #8c8c8c;
+  }
+}

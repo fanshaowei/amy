@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.amy.shopadmin.mapper.ProductGalleryMapper">
+    <select id="selectByProductId" resultType="com.amy.shopadmin.domain.entity.ProductGallery">
+        select pic_id, product_id, pic_url, pic_desc, pic_thumb, pic_original, pic_large, sort_order
+        from product_gallery where product_id = #{productId} order by sort_order asc, pic_id asc
+    </select>
+</mapper>
