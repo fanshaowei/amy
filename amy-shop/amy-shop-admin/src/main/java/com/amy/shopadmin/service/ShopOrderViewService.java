@@ -150,6 +150,104 @@ public class ShopOrderViewService {
         return m;
     }
 
+    /**
+     * 会员端订单详情视图（对齐 PHP OrderService::detail 供 uniapp pages/user/order/info 使用的结构）。
+     * 在 payView() 的平铺订单字段基础上补充 stepStatus（uni-steps 进度条）、shop、autoDeliveryDays
+     * 及商品 eCard 兜底。后台管理端 detail() 仍返回 {order, items, ...} 包装结构，互不影响。
+     */
+    public Map<String, Object> detailView(Order order) {
+        Map<String, Object> m = new LinkedHashMap<>(payView(order));
+        m.put("stepStatus", stepStatus(order));
+        m.put("shop", shopView(order));
+        m.put("autoDeliveryDays", 0);
+        Object items = m.get("items");
+        if (items instanceof List<?> list) {
+            for (Object o : list) {
+                if (o instanceof Map<?, ?> item) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> map = (Map<String, Object>) item;
+                    map.putIfAbsent("eCard", List.of());
+                    map.putIfAbsent("aftersalesItem", null);
+                    map.putIfAbsent("virtualSample", "");
+                }
+            }
+        }
+        return m;
+    }
+
+    /** 对齐 PHP OrderStatusService::getStepStatus：提交订单 → 支付状态 → 物流状态 */
+    private Map<String, Object> stepStatus(Order order) {
+        int current = 0;
+        String status = "process";
+        List<Map<String, Object>> steps = new ArrayList<>();
+        steps.add(step("提交订单", formatTime(order.getAddTime())));
+        steps.add(step(PAY_STATUS_NAMES.getOrDefault(nvl(order.getPayStatus()), ""), ""));
+        switch (nvl(order.getPayStatus())) {
+            case 0 -> current = 1;
+            case 2 -> {
+                current = 2;
+                steps.get(1).put("description", nvl(formatTime(order.getPayTime())));
+            }
+            default -> {
+            }
+        }
+        steps.add(step(SHIPPING_STATUS_NAMES.getOrDefault(nvl(order.getShippingStatus()), ""), ""));
+        switch (nvl(order.getShippingStatus())) {
+            case 1 -> {
+                current = 2;
+                steps.get(2).put("description", nvl(formatTime(order.getShippingTime())));
+            }
+            case 2 -> {
+                current = 2;
+                steps.get(2).put("description", nvl(formatTime(order.getReceivedTime())));
+                status = "finish";
+            }
+            default -> {
+            }
+        }
+        switch (nvl(order.getOrderStatus())) {
+            case 3 -> {
+                current = 1;
+                steps.set(1, step("已取消", ""));
+                steps.remove(2);
+                status = "error";
+            }
+            case 4 -> {
+                current = 1;
+                steps.get(1).put("description", "");
+                status = "error";
+            }
+            default -> {
+            }
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("current", current);
+        result.put("status", status);
+        result.put("steps", steps);
+        return result;
+    }
+
+    private static Map<String, Object> step(String title, String description) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("title", title);
+        m.put("description", nvl(description));
+        return m;
+    }
+
+    /** 无店铺订单返回 null，前端 showService 会退回到平台客服配置 */
+    private Map<String, Object> shopView(Order order) {
+        Integer shopId = order.getShopId();
+        if (shopId == null || shopId <= 0) return null;
+        String title = shopMapper.selectShopTitle(shopId);
+        if (title == null || title.isEmpty()) return null;
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("shopId", shopId);
+        m.put("shopTitle", title);
+        m.put("kefuPhone", "");
+        m.put("kefuInlet", List.of());
+        return m;
+    }
+
     private Map<String, Object> payItemView(OrderItem item) {
         Map<String, Object> m = new LinkedHashMap<>(itemView(item));
         Product product = item.getProductId() == null ? null : productMapper.selectById(item.getProductId());

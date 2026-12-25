@@ -52,7 +52,10 @@ public class ApiOrderController {
         Integer uid = uid(auth);
         if (uid == null) return R.fail(401, "请先登录");
         Map<String, Object> info = orderService.detail(id, uid);
-        return info == null ? R.fail("订单不存在") : R.ok(info);
+        if (info == null) return R.fail("订单不存在");
+        // 前台详情页（pages/user/order/info）期望订单主信息平铺 + stepStatus/items 的视图结构，
+        // 不能把后台详情的 {order, items, logs, ...} 包装对象直接返回，否则模板读取 stepStatus 报错空白。
+        return R.ok(orderViewService.detailView((Order) info.get("order")));
     }
 
     @GetMapping("/orderNum")

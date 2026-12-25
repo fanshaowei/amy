@@ -11,6 +11,7 @@ import com.baomidou.mybatisplus.spring.service.IService;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.io.IOException;
 
 /**
  * 订单核心服务：下单、支付状态流转、履约（发货/收货/取消/改价/拆单）、售后。
@@ -55,10 +56,10 @@ public interface IOrderService extends IService<Order> {
     Map<String, Object> recalcAmount(Integer userId, CheckoutDTO dto);
 
     /** 可用支付方式（无需登录） */
-    java.util.List<Map<String, Object>> checkoutGuestPaymentTypes();
+    List<Map<String, Object>> checkoutGuestPaymentTypes();
 
     /** 店铺配送方式（无需登录） */
-    java.util.List<Map<String, Object>> checkoutGuestShippingTypes();
+    List<Map<String, Object>> checkoutGuestShippingTypes();
 
     /** 会员上次发票信息 */
     Map<String, Object> lastInvoice(Integer userId);
@@ -127,7 +128,7 @@ public interface IOrderService extends IService<Order> {
     boolean saveExportItem(String username, List<String> exportItems);
 
     /** 按筛选条件导出订单 Excel（xlsx 字节） */
-    byte[] orderExport(OrderExportQueryDTO query) throws java.io.IOException;
+    byte[] orderExport(OrderExportQueryDTO query) throws IOException;
 
     // ============ 售后 ============
     /** 会员申请售后 */

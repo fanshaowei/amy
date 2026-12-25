@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.List;
 
 /** 前台售后（uniapp）：对齐 /user/aftersales/* */
 @RequiredArgsConstructor
@@ -36,13 +38,13 @@ public class ApiAftersalesController {
     @GetMapping("/config")
     public R<Map<String, Object>> config() {
         // PHP AFTERSALES_TYPE_NAME：1 退货/退款、2 仅退款（换货/维修/其它在会员端已注释）
-        Map<Integer, String> aftersaleType = new java.util.LinkedHashMap<>();
+        Map<Integer, String> aftersaleType = new LinkedHashMap<>();
         aftersaleType.put(2, "仅退款");
         aftersaleType.put(1, "退货/退款");
         // PHP AFTERSALES_REASON
-        java.util.List<String> aftersaleReason = java.util.List.of(
+        List<String> aftersaleReason = List.of(
                 "多拍/拍错/不喜欢", "未按约定时间发货", "协商一致退款", "地址/电话填错了", "其他");
-        Map<String, Object> result = new java.util.LinkedHashMap<>();
+        Map<String, Object> result = new LinkedHashMap<>();
         result.put("aftersale_type", aftersaleType);
         result.put("aftersale_reason", aftersaleReason);
         return R.ok(result);

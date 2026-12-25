@@ -1,10 +1,11 @@
-import {BgColorsOutlined, ReloadOutlined} from '@ant-design/icons';
-import {App, Button, Card, Spin, Typography} from 'antd';
+import {BgColorsOutlined, CheckOutlined, ReloadOutlined} from '@ant-design/icons';
+import {App, Button, Card, Space, Spin, Tag, Typography} from 'antd';
 import {useEffect, useState} from 'react';
 import {PermissionButton} from '@/components/PermissionButton';
 import {ShopPage} from '../../ShopPage';
 import {getThemeStyle, saveThemeStyle} from '@/services/shop/decorate';
 
+/** 商城会员端主题变量，与 Tigshop 小程序 theme.ts 消费的 themeStyle JSON 完全一致 */
 type ThemePalette = {
     themeId: number;
     '--general': string;
@@ -37,411 +38,250 @@ type ThemePalette = {
     '--ump-end-bg': string;
 };
 
-/** 对齐原版 ThemeStyle/Info.vue 的 13 套主题配色 */
-const PALETTES: ThemePalette[] = [
+/**
+ * 成套配色基调，取自 amy-spas-ui「系统管理 → 小程序样式」的 PRESET_GROUPS：
+ * 每个色相族内部自洽（渐变两端 / 雾底 / 深强调同族派生），整体低饱和通透，
+ * 避免原版 13 个高饱和纯色主题彼此冲突、按钮与标签对比失衡。
+ * 排列按「冷调 → 中性 → 暖调 → 紫调」过渡，方便按气质快速挑选。
+ */
+type PresetGroup = {
+    themeId: number;
+    name: string;
+    desc: string;
+    /** 渐变起点（浅） */
+    primary: string;
+    /** 商城主色 --general（中明度） */
+    primaryLight: string;
+    /** 极浅雾底：导航、副色底 */
+    navBackground: string;
+    /** 卡片基准色（与 primaryLight 同族） */
+    cardBackground: string;
+    /** 同族深强调色：价格、图标、选中文字 */
+    tabSelectedColor: string;
+};
+
+const PRESET_GROUPS: PresetGroup[] = [
+    // ———— 冷调清爽 ————
     {
         themeId: 1,
-        '--general': '#4a90e2',
-        '--main-bg': '#4a90e2',
-        '--main-bg-gradient': '#4a90e2',
-        '--main-text': '#ffffff',
-        '--vice-bg': '#D6E9FC',
-        '--vice-text': '#0080FF',
-        '--icon': '#0080FF',
-        '--price': '#0080FF',
-        '--tag-text': '#0080FF',
-        '--tag-bg': '#E5F2FF',
-        '--primary-light-3': '#4a90e2db',
-        '--primary-light-5': '#a5c8f1',
-        '--primary-light-7': '#c9def6',
-        '--primary-light-8': '#dbe9f9',
-        '--primary-light-9': '#edf4fc',
-        '--primary-dark-2': '#3b73b5',
-        '--ump-main-bg': '#4a90e2',
-        '--ump-main-text': '#ffffff',
-        '--ump-vice-bg': '#D6E9FC',
-        '--ump-vice-text': '#0080FF',
-        '--ump-icon': '#0080FF',
-        '--ump-price': '#0080FF',
-        '--ump-tag-text': '#0080FF',
-        '--ump-tag-bg': '#E5F2FF',
-        '--ump-coupon-bg': '#F2F8FF',
-        '--ump-border': '#CCE4FF',
-        '--ump-start-bg': '#00B8FF',
-        '--ump-end-bg': '#0078EF',
+        name: '天青 · 月白',
+        desc: '清爽首选',
+        primary: '#A8D8F0',
+        primaryLight: '#5B9BD5',
+        navBackground: '#EAF3F9',
+        cardBackground: '#5B9BD5',
+        tabSelectedColor: '#2E6FA8',
     },
     {
         themeId: 2,
-        '--general': '#ff4444',
-        '--main-bg': '#ff4444',
-        '--main-bg-gradient': '#ff4444',
-        '--main-text': '#ffffff',
-        '--vice-bg': '#ff8855',
-        '--vice-text': '#fff',
-        '--icon': '#FC0000',
-        '--price': '#FC0000',
-        '--tag-text': '#CF0000',
-        '--tag-bg': '#FFF2F2',
-        '--primary-light-3': '#ff7c7c',
-        '--primary-light-5': '#ffa2a2',
-        '--primary-light-7': '#ffc7c7',
-        '--primary-light-8': '#ffdada',
-        '--primary-light-9': '#ffecec',
-        '--primary-dark-2': '#cc3636',
-        '--ump-main-bg': '#ff4444',
-        '--ump-main-text': '#ffffff',
-        '--ump-vice-bg': '#ff8855',
-        '--ump-vice-text': '#fff',
-        '--ump-icon': '#FC0000',
-        '--ump-price': '#FC0000',
-        '--ump-tag-text': '#CF0000',
-        '--ump-tag-bg': '#FFF2F2',
-        '--ump-coupon-bg': '#FFF2F2',
-        '--ump-border': '#FFCCCC',
-        '--ump-start-bg': '#F86F30',
-        '--ump-end-bg': '#E91717',
+        name: '海盐 · 晴空',
+        desc: '干净通透',
+        primary: '#A8E0DE',
+        primaryLight: '#4FA8A8',
+        navBackground: '#EAF4F4',
+        cardBackground: '#4FA8A8',
+        tabSelectedColor: '#2A7575',
     },
     {
         themeId: 3,
-        '--general': '#ff5e15',
-        '--main-bg': '#ff5e15',
-        '--main-bg-gradient': '#ff5e15',
-        '--main-text': '#ffffff',
-        '--vice-bg': '#FF9300',
-        '--vice-text': '#ffffff',
-        '--icon': '#ff5e15',
-        '--price': '#ff5e15',
-        '--tag-text': '#ff5e15',
-        '--tag-bg': '#FFEDE6',
-        '--primary-light-3': '#ff8e5b',
-        '--primary-light-5': '#ffaf8a',
-        '--primary-light-7': '#ffcfb9',
-        '--primary-light-8': '#ffdfd0',
-        '--primary-light-9': '#ffefe8',
-        '--primary-dark-2': '#cc4b11',
-        '--ump-main-bg': '#ff5e15',
-        '--ump-main-text': '#ffffff',
-        '--ump-vice-bg': '#FF9300',
-        '--ump-vice-text': '#ffffff',
-        '--ump-icon': '#ff5e15',
-        '--ump-price': '#ff5e15',
-        '--ump-tag-text': '#ff5e15',
-        '--ump-tag-bg': '#FFEDE6',
-        '--ump-coupon-bg': '#FFF6F2',
-        '--ump-border': '#FFDCCC',
-        '--ump-start-bg': '#FF8C20',
-        '--ump-end-bg': '#FF4300',
+        name: '薄荷 · 晨雾',
+        desc: '轻盈自然',
+        primary: '#B8E6D5',
+        primaryLight: '#5FB89A',
+        navBackground: '#EAF3EE',
+        cardBackground: '#5FB89A',
+        tabSelectedColor: '#2E7D63',
     },
     {
         themeId: 4,
-        '--general': '#ff547b',
-        '--main-bg': '#ff547b',
-        '--main-bg-gradient': '#ff547b',
-        '--main-text': '#ffffff',
-        '--vice-bg': '#FFE6E8',
-        '--vice-text': '#ff547b',
-        '--icon': '#ff547b',
-        '--price': '#ff547b',
-        '--tag-text': '#ff547b',
-        '--tag-bg': '#FFF2F5',
-        '--primary-light-3': '#ff87a3',
-        '--primary-light-5': '#ffaabd',
-        '--primary-light-7': '#ffccd7',
-        '--primary-light-8': '#ffdde5',
-        '--primary-light-9': '#ffeef2',
-        '--primary-dark-2': '#cc4362',
-        '--ump-main-bg': '#ff547b',
-        '--ump-main-text': '#ffffff',
-        '--ump-vice-bg': '#FFE6E8',
-        '--ump-vice-text': '#ff547b',
-        '--ump-icon': '#ff547b',
-        '--ump-price': '#ff547b',
-        '--ump-tag-text': '#ff547b',
-        '--ump-tag-bg': '#FFF2F5',
-        '--ump-coupon-bg': '#FFF2F5',
-        '--ump-border': '#FFCCD8',
-        '--ump-start-bg': '#FF44A3',
-        '--ump-end-bg': '#FF4063',
+        name: '青瓷 · 茶烟',
+        desc: '东方清雅',
+        primary: '#BEDBBD',
+        primaryLight: '#74B372',
+        navBackground: '#F1F7F1',
+        cardBackground: '#74B372',
+        tabSelectedColor: '#457C43',
     },
     {
         themeId: 5,
-        '--general': '#FF4444',
-        '--main-bg': '#FF4444',
-        '--main-bg-gradient': '#FF4444',
-        '--main-text': '#ffffff',
-        '--vice-bg': '#555555',
-        '--vice-text': '#ffffff',
-        '--icon': '#FC0000',
-        '--price': '#FC0000',
-        '--tag-text': '#CF0000',
-        '--tag-bg': '#FFF2F2',
-        '--primary-light-3': '#ff7c7c',
-        '--primary-light-5': '#ffa2a2',
-        '--primary-light-7': '#ffc7c7',
-        '--primary-light-8': '#ffdada',
-        '--primary-light-9': '#ffecec',
-        '--primary-dark-2': '#cc3636',
-        '--ump-main-bg': '#FF4444',
-        '--ump-main-text': '#ffffff',
-        '--ump-vice-bg': '#555555',
-        '--ump-vice-text': '#ffffff',
-        '--ump-icon': '#FC0000',
-        '--ump-price': '#FC0000',
-        '--ump-tag-text': '#CF0000',
-        '--ump-tag-bg': '#FFF2F2',
-        '--ump-coupon-bg': '#FFF2F2',
-        '--ump-border': '#FFCCCC',
-        '--ump-start-bg': '#FF8544',
-        '--ump-end-bg': '#FF2E2E',
+        name: '雾霾 · 远山',
+        desc: '冷静克制',
+        primary: '#BBCADD',
+        primaryLight: '#6E8EB7',
+        navBackground: '#F0F3F7',
+        cardBackground: '#6E8EB7',
+        tabSelectedColor: '#3F5B80',
     },
+    // ———— 中性高级 ————
     {
         themeId: 6,
-        '--general': '#FCC600',
-        '--main-bg': '#FCC600',
-        '--main-bg-gradient': '#FCC600',
-        '--main-text': '#ffffff',
-        '--vice-bg': '#1D262E',
-        '--vice-text': '#ffffff',
-        '--icon': '#FCC600',
-        '--price': '#FCC600',
-        '--tag-text': '#FCC600',
-        '--tag-bg': '#FFF4CD',
-        '--primary-light-3': '#fdd74d',
-        '--primary-light-5': '#fee380',
-        '--primary-light-7': '#feeeb3',
-        '--primary-light-8': '#fef4cc',
-        '--primary-light-9': '#fff9e6',
-        '--primary-dark-2': '#ca9e00',
-        '--ump-main-bg': '#FCC600',
-        '--ump-main-text': '#ffffff',
-        '--ump-vice-bg': '#1D262E',
-        '--ump-vice-text': '#ffffff',
-        '--ump-icon': '#FCC600',
-        '--ump-price': '#FCC600',
-        '--ump-tag-text': '#FCC600',
-        '--ump-tag-bg': '#FFF4CD',
-        '--ump-coupon-bg': '#FFFCF2',
-        '--ump-border': '#FFF3CC',
-        '--ump-start-bg': '#FF5B00',
-        '--ump-end-bg': '#FFBF25',
+        name: '石墨 · 雾灰',
+        desc: '极简高级',
+        primary: '#C6CAD2',
+        primaryLight: '#868EA0',
+        navBackground: '#F3F3F5',
+        cardBackground: '#868EA0',
+        tabSelectedColor: '#545C6B',
     },
+    // ———— 温柔暖调 ————
     {
         themeId: 7,
-        '--general': '#65c4aa',
-        '--main-bg': '#65c4aa',
-        '--main-bg-gradient': '#65c4aa',
-        '--main-text': '#ffffff',
-        '--vice-bg': '#D9F6EF',
-        '--vice-text': '#65c4aa',
-        '--icon': '#65c4aa',
-        '--price': '#65c4aa',
-        '--tag-text': '#65c4aa',
-        '--tag-bg': '#F2FFFC',
-        '--primary-light-3': '#93d6c4',
-        '--primary-light-5': '#b2e2d5',
-        '--primary-light-7': '#d1ede6',
-        '--primary-light-8': '#e0f3ee',
-        '--primary-light-9': '#f0f9f7',
-        '--primary-dark-2': '#519d88',
-        '--ump-main-bg': '#65c4aa',
-        '--ump-main-text': '#ffffff',
-        '--ump-vice-bg': '#D9F6EF',
-        '--ump-vice-text': '#65c4aa',
-        '--ump-icon': '#65c4aa',
-        '--ump-price': '#65c4aa',
-        '--ump-tag-text': '#65c4aa',
-        '--ump-tag-bg': '#F2FFFC',
-        '--ump-coupon-bg': '#FFFCF2',
-        '--ump-border': '#CCFFF3',
-        '--ump-start-bg': '#00D1C9',
-        '--ump-end-bg': '#00BB87',
+        name: '奶油 · 象牙',
+        desc: '温润奶油',
+        primary: '#F0EADD',
+        primaryLight: '#D7C8AA',
+        navBackground: '#F9F6F2',
+        cardBackground: '#D7C8AA',
+        tabSelectedColor: '#816837',
     },
     {
         themeId: 8,
-        '--general': '#09bb07',
-        '--main-bg': '#09bb07',
-        '--main-bg-gradient': '#09bb07',
-        '--main-text': '#ffffff',
-        '--vice-bg': '#383838',
-        '--vice-text': '#ffffff',
-        '--icon': '#09BB07',
-        '--price': '#09BB07',
-        '--tag-text': '#09BB07',
-        '--tag-bg': '#E6F8E6',
-        '--primary-light-3': '#53cf51',
-        '--primary-light-5': '#84dd83',
-        '--primary-light-7': '#b5ebb5',
-        '--primary-light-8': '#cef1cd',
-        '--primary-light-9': '#e6f8e6',
-        '--primary-dark-2': '#079606',
-        '--ump-main-bg': '#09bb07',
-        '--ump-main-text': '#ffffff',
-        '--ump-vice-bg': '#383838',
-        '--ump-vice-text': '#ffffff',
-        '--ump-icon': '#09BB07',
-        '--ump-price': '#09BB07',
-        '--ump-tag-text': '#09BB07',
-        '--ump-tag-bg': '#E6F8E6',
-        '--ump-coupon-bg': '#F2FFF2',
-        '--ump-border': '#CCFFCC',
-        '--ump-start-bg': '#10C80E',
-        '--ump-end-bg': '#00A630',
+        name: '米白 · 燕麦',
+        desc: '素净低饱',
+        primary: '#EBE8E3',
+        primaryLight: '#CAC2B8',
+        navBackground: '#F7F6F4',
+        cardBackground: '#CAC2B8',
+        tabSelectedColor: '#706451',
     },
     {
         themeId: 9,
-        '--general': '#63be72',
-        '--main-bg': '#63be72',
-        '--main-bg-gradient': '#63be72',
-        '--main-text': '#ffffff',
-        '--vice-bg': '#E1F4E3',
-        '--vice-text': '#6CBE72',
-        '--icon': '#6CBE72',
-        '--price': '#6CBE72',
-        '--tag-text': '#6CBE72',
-        '--tag-bg': '#F0F8F0',
-        '--primary-light-3': '#92d29c',
-        '--primary-light-5': '#b1dfb9',
-        '--primary-light-7': '#d0ecd5',
-        '--primary-light-8': '#e0f2e3',
-        '--primary-light-9': '#eff9f1',
-        '--primary-dark-2': '#4f985b',
-        '--ump-main-bg': '#63be72',
-        '--ump-main-text': '#ffffff',
-        '--ump-vice-bg': '#E1F4E3',
-        '--ump-vice-text': '#6CBE72',
-        '--ump-icon': '#6CBE72',
-        '--ump-price': '#6CBE72',
-        '--ump-tag-text': '#6CBE72',
-        '--ump-tag-bg': '#F0F8F0',
-        '--ump-coupon-bg': '#F2FFF4',
-        '--ump-border': '#CCFFD4',
-        '--ump-start-bg': '#57D8AE',
-        '--ump-end-bg': '#4CBA54',
+        name: '珊瑚 · 蜜桃',
+        desc: '温暖明媚',
+        primary: '#ECB9AC',
+        primaryLight: '#D66A4F',
+        navBackground: '#FAF0ED',
+        cardBackground: '#D66A4F',
+        tabSelectedColor: '#9B3C24',
     },
     {
         themeId: 10,
-        '--general': '#c3a769',
-        '--main-bg': '#c3a769',
-        '--main-bg-gradient': '#c3a769',
-        '--main-text': '#ffffff',
-        '--vice-bg': '#F3EEE1',
-        '--vice-text': '#C3A769',
-        '--icon': '#C3A769',
-        '--price': '#C3A769',
-        '--tag-text': '#C3A769',
-        '--tag-bg': '#F9F6F0',
-        '--primary-light-3': '#d5c196',
-        '--primary-light-5': '#e1d3b4',
-        '--primary-light-7': '#ede5d2',
-        '--primary-light-8': '#f3ede1',
-        '--primary-light-9': '#f9f6f0',
-        '--primary-dark-2': '#9c8654',
-        '--ump-main-bg': '#c3a769',
-        '--ump-main-text': '#ffffff',
-        '--ump-vice-bg': '#F3EEE1',
-        '--ump-vice-text': '#C3A769',
-        '--ump-icon': '#C3A769',
-        '--ump-price': '#C3A769',
-        '--ump-tag-text': '#C3A769',
-        '--ump-tag-bg': '#F9F6F0',
-        '--ump-coupon-bg': '#FFFBF2',
-        '--ump-border': '#FFEFCC',
-        '--ump-start-bg': '#B18836',
-        '--ump-end-bg': '#DEB155',
+        name: '香槟 · 云雾',
+        desc: '轻奢不腻',
+        primary: '#F7E3B8',
+        primaryLight: '#D9B871',
+        navBackground: '#F6F2E9',
+        cardBackground: '#D9B871',
+        tabSelectedColor: '#96702C',
     },
     {
         themeId: 11,
-        '--general': '#2f2f34',
-        '--main-bg': '#2f2f34',
-        '--main-bg-gradient': '#2f2f34',
-        '--main-text': '#ffffff',
-        '--vice-bg': '#EBECF2',
-        '--vice-text': '#2F2F34',
-        '--icon': '#2F2F34',
-        '--price': '#2F2F34',
-        '--tag-text': '#2F2F34',
-        '--tag-bg': '#EAEAEA',
-        '--primary-light-3': '#6d6d71',
-        '--primary-light-5': '#97979a',
-        '--primary-light-7': '#c1c1c2',
-        '--primary-light-8': '#d5d5d6',
-        '--primary-light-9': '#eaeaeb',
-        '--primary-dark-2': '#26262a',
-        '--ump-main-bg': '#2f2f34',
-        '--ump-main-text': '#ffffff',
-        '--ump-vice-bg': '#EBECF2',
-        '--ump-vice-text': '#2F2F34',
-        '--ump-icon': '#2F2F34',
-        '--ump-price': '#2F2F34',
-        '--ump-tag-text': '#2F2F34',
-        '--ump-tag-bg': '#EAEAEA',
-        '--ump-coupon-bg': '#F2F2FF',
-        '--ump-border': '#CCCCFF',
-        '--ump-start-bg': '#383D46',
-        '--ump-end-bg': '#2E333D',
+        name: '奶咖 · 焦糖',
+        desc: '醇厚柔和',
+        primary: '#E1CCB7',
+        primaryLight: '#C09365',
+        navBackground: '#F8F4EF',
+        cardBackground: '#C09365',
+        tabSelectedColor: '#886037',
     },
+    // ———— 梦幻紫调 ————
     {
         themeId: 12,
-        '--general': '#884cff',
-        '--main-bg': '#884cff',
-        '--main-bg-gradient': '#884cff',
-        '--main-text': '#ffffff',
-        '--vice-bg': '#EFE6FF',
-        '--vice-text': '#884cff',
-        '--icon': '#884cff',
-        '--price': '#884cff',
-        '--tag-text': '#884cff',
-        '--tag-bg': '#F3EDFF',
-        '--primary-light-3': '#ac82ff',
-        '--primary-light-5': '#c4a6ff',
-        '--primary-light-7': '#dbc9ff',
-        '--primary-light-8': '#e7dbff',
-        '--primary-light-9': '#f3edff',
-        '--primary-dark-2': '#6d3dcc',
-        '--ump-main-bg': '#884cff',
-        '--ump-main-text': '#ffffff',
-        '--ump-vice-bg': '#EFE6FF',
-        '--ump-vice-text': '#884cff',
-        '--ump-icon': '#884cff',
-        '--ump-price': '#884cff',
-        '--ump-tag-text': '#884cff',
-        '--ump-tag-bg': '#F3EDFF',
-        '--ump-coupon-bg': '#F7F2FF',
-        '--ump-border': '#E0CCFF',
-        '--ump-start-bg': '#CF4BF6',
-        '--ump-end-bg': '#5F35EB',
+        name: '紫罗兰 · 丁香',
+        desc: '温柔梦幻',
+        primary: '#D6C8F0',
+        primaryLight: '#9A82D4',
+        navBackground: '#F2EEF8',
+        cardBackground: '#9A82D4',
+        tabSelectedColor: '#6A52A8',
     },
     {
         themeId: 13,
-        '--general': '#EE0A24',
-        '--main-bg': '#EE0A24',
-        '--main-bg-gradient': '#EE0A24',
-        '--main-text': '#ffffff',
-        '--vice-bg': '#FF9518FF',
-        '--vice-text': '#ffffff',
-        '--icon': '#EE0A24',
-        '--price': '#EE0A24',
-        '--tag-text': '#EE0A24',
-        '--tag-bg': '#FDE6E9',
-        '--primary-light-3': '#f35466',
-        '--primary-light-5': '#f78592',
-        '--primary-light-7': '#fab6bd',
-        '--primary-light-8': '#fcced3',
-        '--primary-light-9': '#fde7e9',
-        '--primary-dark-2': '#be081d',
-        '--ump-main-bg': '#EE0A24',
-        '--ump-main-text': '#ffffff',
-        '--ump-vice-bg': 'linear-gradient(to right, #FFD01E, #FF8917)',
-        '--ump-vice-text': '#ffffff',
-        '--ump-icon': '#EE0A24',
-        '--ump-price': '#EE0A24',
-        '--ump-tag-text': '#EE0A24',
-        '--ump-tag-bg': '#FDE6E9',
-        '--ump-coupon-bg': '#FFF2F4',
-        '--ump-border': '#FCCED3',
-        '--ump-start-bg': '#FF6034',
-        '--ump-end-bg': '#EE0A24',
+        name: '暮山 · 雾紫',
+        desc: '含蓄浪漫',
+        primary: '#CBBDDB',
+        primaryLight: '#9072B3',
+        navBackground: '#F4F1F7',
+        cardBackground: '#9072B3',
+        tabSelectedColor: '#5E437C',
     },
+];
+
+/* ===== 同色族派生：只给 5 个基色，整套 33 个变量自动算出，保证内部协调 ===== */
+
+const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
+
+function hexToRgb(hex: string): [number, number, number] {
+    const h = hex.replace('#', '');
+    const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+    const n = parseInt(full.slice(0, 6), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+const toHex = (rgb: [number, number, number]) =>
+    `#${rgb.map((v) => clamp(v).toString(16).padStart(2, '0')).join('')}`;
+
+/** 与白/黑按比例混合，得到同色相的浅色阶与深色阶 */
+function mix(from: string, to: string, ratio: number): string {
+    const a = hexToRgb(from);
+    const b = hexToRgb(to);
+    return toHex([
+        a[0] + (b[0] - a[0]) * ratio,
+        a[1] + (b[1] - a[1]) * ratio,
+        a[2] + (b[2] - a[2]) * ratio,
+    ]);
+}
+
+/** 感知亮度，决定主色底上用白字还是深字（雾色偏亮时白字会糊） */
+function luminance(hex: string): number {
+    const [r, g, b] = hexToRgb(hex);
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+}
+
+function derivePalette(group: PresetGroup): ThemePalette {
+    const main = group.primaryLight;
+    const deep = group.tabSelectedColor;
+    const fog = group.navBackground;
+    const soft = group.primary;
+    const mainText = luminance(main) > 0.65 ? '#1f2329' : '#ffffff';
+    const light3 = mix(main, '#ffffff', 0.3);
+    const light5 = mix(main, '#ffffff', 0.5);
+    const light7 = mix(main, '#ffffff', 0.7);
+    const light8 = mix(main, '#ffffff', 0.8);
+    const light9 = mix(main, '#ffffff', 0.9);
+    const tagBg = mix(fog, '#ffffff', 0.35);
+    return {
+        themeId: group.themeId,
+        '--general': main,
+        '--main-bg': main,
+        '--main-bg-gradient': main,
+        '--main-text': mainText,
+        '--vice-bg': fog,
+        '--vice-text': deep,
+        '--icon': deep,
+        '--price': deep,
+        '--tag-text': deep,
+        '--tag-bg': tagBg,
+        '--primary-light-3': light3,
+        '--primary-light-5': light5,
+        '--primary-light-7': light7,
+        '--primary-light-8': light8,
+        '--primary-light-9': light9,
+        '--primary-dark-2': mix(main, '#000000', 0.2),
+        '--ump-main-bg': main,
+        '--ump-main-text': mainText,
+        '--ump-vice-bg': fog,
+        '--ump-vice-text': deep,
+        '--ump-icon': deep,
+        '--ump-price': deep,
+        '--ump-tag-text': deep,
+        '--ump-tag-bg': tagBg,
+        '--ump-coupon-bg': light9,
+        '--ump-border': light7,
+        '--ump-start-bg': soft,
+        '--ump-end-bg': main,
+    };
+}
+
+const PALETTES: ThemePalette[] = PRESET_GROUPS.map(derivePalette);
+
+/** 预览色卡顺序与 amy-spas-ui 一致：渐变起 → 渐变止 → 雾底 → 卡片底 → 深强调 */
+const SWATCH_KEYS: (keyof PresetGroup)[] = [
+    'primary',
+    'primaryLight',
+    'navBackground',
+    'cardBackground',
+    'tabSelectedColor',
 ];
 
 type ThemeFormState = Record<string, string | number | undefined>;
@@ -451,6 +291,8 @@ export default function ThemeStylePage() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [themeState, setThemeState] = useState<ThemeFormState>({themeId: 1});
+    /** 会员端仍在用旧版高饱和主题时给一次明确提示，避免「后台显示新色、小程序仍旧色」 */
+    const [legacy, setLegacy] = useState(false);
 
     const mergePalette = (base: ThemeFormState, palette: ThemePalette): ThemeFormState => {
         const {themeId, ...vars} = palette;
@@ -471,7 +313,9 @@ export default function ThemeStylePage() {
                 }
             }
             const themeId = Number(current.themeId) || 1;
-            const palette: ThemePalette = PALETTES.find((item) => item.themeId === themeId) ?? PALETTES[0]!;
+            const palette = PALETTES.find((item) => item.themeId === themeId) ?? PALETTES[0]!;
+            const stored = String(current['--general'] ?? '').toLowerCase();
+            setLegacy(!!stored && stored !== palette['--general'].toLowerCase());
             setThemeState(mergePalette(current, palette));
         } finally {
             setLoading(false);
@@ -500,6 +344,10 @@ export default function ThemeStylePage() {
     };
 
     const activeId = Number(themeState.themeId) || 0;
+    const activeGroup = PRESET_GROUPS.find((item) => item.themeId === activeId);
+    const activePalette = PALETTES.find((item) => item.themeId === activeId) ?? PALETTES[0]!;
+    const cssVar = (key: keyof ThemePalette, fallback = '#333') =>
+        String(themeState[key] ?? activePalette[key] ?? fallback);
 
     return (
         <ShopPage
@@ -510,25 +358,58 @@ export default function ThemeStylePage() {
             <Spin spinning={loading}>
                 <Card bodyStyle={{padding: 0}}>
                     <div className="theme-style-wrap">
-                        <div className="theme-style-left">
-                            <Typography.Title level={5} style={{marginTop: 0}}>主题配色</Typography.Title>
-                            <div className="theme-color-list">
-                                {PALETTES.map((palette) => {
-                                    const active = palette.themeId === activeId;
-                                    return (
-                                        <div
-                                            key={palette.themeId}
-                                            className={`theme-color-card${active ? ' active' : ''}`}
-                                            title={`主题 ${palette.themeId}`}
-                                            onClick={() => selectPalette(palette)}
-                                        >
-                                            <div style={{background: palette['--main-bg']}}/>
-                                            <div style={{background: palette['--vice-bg']}}/>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                            <div style={{marginTop: 32, display: 'flex', gap: 10}}>
+                        <div className="theme-style-head">
+                            <Typography.Title level={5} style={{margin: 0}}>主题配色</Typography.Title>
+                            <Typography.Text type="secondary">
+                                成套快捷配色 · 同色族派生（主色 / 渐变 / 雾底 / 强调），点击整套套用
+                            </Typography.Text>
+                        </div>
+                        <div className="theme-preset-grid">
+                            {PRESET_GROUPS.map((group, index) => {
+                                const active = group.themeId === activeId;
+                                return (
+                                    <button
+                                        type="button"
+                                        key={group.themeId}
+                                        className={`theme-preset-card${active ? ' active' : ''}`}
+                                        style={active ? {
+                                            borderColor: PALETTES[index]!['--general'],
+                                            boxShadow: `0 4px 14px ${PALETTES[index]!['--general']}33`,
+                                        } : undefined}
+                                        onClick={() => selectPalette(PALETTES[index]!)}
+                                        title={SWATCH_KEYS.map((k) => `${k}: ${group[k]}`).join('\n')}
+                                    >
+                                        <span className="theme-preset-swatches">
+                                            {SWATCH_KEYS.map((key) => (
+                                                <span key={key} style={{background: String(group[key])}}/>
+                                            ))}
+                                        </span>
+                                        <span className="theme-preset-name">
+                                            {group.name}
+                                            {active ? <CheckOutlined className="theme-preset-check"/> : null}
+                                        </span>
+                                        <span className="theme-preset-desc">{group.desc}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        <div className="theme-style-toolbar">
+                            <Space size={10} wrap>
+                                <Tag color={undefined} style={{
+                                    color: cssVar('--price'),
+                                    background: cssVar('--tag-bg'),
+                                    borderColor: cssVar('--ump-border'),
+                                }}>
+                                    当前主题：{activeGroup?.name ?? '自定义配色'}
+                                </Tag>
+                                {legacy ? (
+                                    <Typography.Text type="warning" style={{fontSize: 12}}>
+                                        会员端仍是旧版高饱和配色，选择上方预设并保存后同步
+                                    </Typography.Text>
+                                ) : null}
+                            </Space>
+                            <Space size={10}>
                                 <PermissionButton
                                     permission="shop:themeStyle:edit"
                                     type="primary"
@@ -538,77 +419,54 @@ export default function ThemeStylePage() {
                                     保存
                                 </PermissionButton>
                                 <Button icon={<ReloadOutlined/>} onClick={() => void load()}>重新读取</Button>
-                            </div>
-                            <Typography.Text type="secondary" style={{display: 'block', marginTop: 10}}>
-                                当前主题：主题 {activeId}
-                            </Typography.Text>
+                            </Space>
                         </div>
 
-                        <div className="theme-style-right">
-                            <Typography.Title level={5} style={{marginTop: 0}}>预览效果</Typography.Title>
+                        <div className="theme-style-preview">
+                            <Typography.Title level={5} style={{margin: '0 0 10px'}}>预览效果</Typography.Title>
                             <div className="theme-preview-row">
                                 <div className="theme-preview-card">
-                                    <div className="theme-preview-price" style={{color: String(themeState['--price'] ?? '#333')}}>
+                                    <div className="theme-preview-price" style={{color: cssVar('--price')}}>
                                         ¥395.00
                                     </div>
                                     <div className="theme-preview-tags">
                                         {['9折', '满100-10', '满300-40'].map((text) => (
-                                            <span
-                                                key={text}
-                                                style={{
-                                                    color: String(themeState['--vice-text'] ?? '#fff'),
-                                                    background: String(themeState['--vice-bg'] ?? '#eee'),
-                                                }}
-                                            >
-                                                {text}
-                                            </span>
+                                            <span key={text} style={{
+                                                color: cssVar('--vice-text'),
+                                                background: cssVar('--vice-bg'),
+                                            }}>{text}</span>
                                         ))}
                                     </div>
                                     <div className="theme-preview-btns">
-                                        <span style={{
-                                            color: String(themeState['--vice-text'] ?? '#fff'),
-                                            background: String(themeState['--vice-bg'] ?? '#eee'),
-                                        }}>加入购物车</span>
-                                        <span style={{
-                                            color: String(themeState['--main-text'] ?? '#fff'),
-                                            background: String(themeState['--main-bg'] ?? '#333'),
-                                        }}>立即购买</span>
+                                        <span style={{color: cssVar('--vice-text'), background: cssVar('--vice-bg')}}>加入购物车</span>
+                                        <span style={{color: cssVar('--main-text'), background: cssVar('--main-bg')}}>立即购买</span>
                                     </div>
                                 </div>
                                 <div className="theme-preview-card">
-                                    <div className="theme-preview-price" style={{color: String(themeState['--price'] ?? '#333')}}>
+                                    <div className="theme-preview-price" style={{color: cssVar('--price')}}>
                                         ¥395.00
                                     </div>
                                     <div className="theme-preview-chips">
                                         <span style={{
-                                            color: String(themeState['--general'] ?? '#333'),
-                                            border: `1px solid ${String(themeState['--main-bg'] ?? '#ccc')}`,
+                                            color: cssVar('--general'),
+                                            border: `1px solid ${cssVar('--main-bg')}`,
                                         }}>金色</span>
                                         <span style={{
-                                            color: String(themeState['--general'] ?? '#333'),
-                                            border: `1px solid ${String(themeState['--main-bg'] ?? '#ccc')}`,
+                                            color: cssVar('--general'),
+                                            border: `1px solid ${cssVar('--main-bg')}`,
                                         }}>XS</span>
                                     </div>
                                     <div className="theme-preview-btns">
-                                        <span style={{
-                                            color: String(themeState['--vice-text'] ?? '#fff'),
-                                            background: String(themeState['--vice-bg'] ?? '#eee'),
-                                        }}>加入购物车</span>
-                                        <span style={{
-                                            color: String(themeState['--main-text'] ?? '#fff'),
-                                            background: String(themeState['--main-bg'] ?? '#333'),
-                                        }}>立即购买</span>
+                                        <span style={{color: cssVar('--vice-text'), background: cssVar('--vice-bg')}}>加入购物车</span>
+                                        <span style={{color: cssVar('--main-text'), background: cssVar('--main-bg')}}>立即购买</span>
                                     </div>
                                 </div>
                                 <div className="theme-preview-card">
-                                    <div className="theme-preview-price" style={{color: String(themeState['--price'] ?? '#333')}}>
+                                    <div className="theme-preview-price" style={{color: cssVar('--price')}}>
                                         积分 6666 · 余额 29999.00
                                     </div>
                                     <div className="theme-preview-btns">
-                                        <span style={{
-                                            color: String(themeState['--main-text'] ?? '#fff'),
-                                            background: String(themeState['--main-bg'] ?? '#333'),
-                                        }}>提交订单</span>
+                                        <span style={{color: cssVar('--main-text'), background: cssVar('--main-bg')}}>提交订单</span>
                                     </div>
                                 </div>
                             </div>
@@ -618,16 +476,19 @@ export default function ThemeStylePage() {
             </Spin>
 
             <style>{`
-                .theme-style-wrap { display: flex; gap: 24px; padding: 24px; flex-wrap: wrap; }
-                .theme-style-left { width: 320px; box-sizing: border-box; padding-right: 24px; border-right: 1px solid #eee; }
-                .theme-style-right { flex: 1; min-width: 320px; }
-                .theme-color-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-                .theme-color-card { display: flex; width: 54px; height: 28px; padding: 2px; box-sizing: border-box; border: 2px solid transparent; border-radius: 4px; cursor: pointer; background: #fff; }
-                .theme-color-card.active { border-color: #1677ff; box-shadow: 0 0 0 2px rgba(22,119,255,.15); }
-                .theme-color-card > div { flex: 1; height: 20px; }
-                .theme-color-card > div:first-child { border-radius: 2px 0 0 2px; }
-                .theme-color-card > div:last-child { border-radius: 0 2px 2px 0; }
-                .theme-preview-row { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; }
+                .theme-style-wrap { padding: 24px; }
+                .theme-style-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+                .theme-preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 14px; }
+                .theme-preset-card { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid rgba(0,0,0,.08); border-radius: 12px; background: #fff; cursor: pointer; text-align: left; transition: border-color .2s, box-shadow .2s, transform .2s; }
+                .theme-preset-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(17,24,39,.10); }
+                .theme-preset-swatches { display: flex; height: 30px; border-radius: 7px; overflow: hidden; }
+                .theme-preset-swatches > span { flex: 1; }
+                .theme-preset-name { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; color: rgba(0,0,0,.85); }
+                .theme-preset-check { font-size: 12px; }
+                .theme-preset-desc { font-size: 11px; color: rgba(0,0,0,.45); }
+                .theme-style-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 22px 0 8px; padding-top: 18px; border-top: 1px solid rgba(0,0,0,.06); }
+                .theme-style-preview { margin-top: 8px; }
+                .theme-preview-row { display: flex; flex-wrap: wrap; gap: 16px; }
                 .theme-preview-card { width: 230px; min-height: 180px; border: 1px solid #eee; border-radius: 10px; padding: 14px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; background: #fff; }
                 .theme-preview-price { font-size: 18px; font-weight: 600; }
                 .theme-preview-tags { display: flex; gap: 6px; flex-wrap: wrap; }

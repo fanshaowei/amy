@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.nio.file.StandardCopyOption;
 
 /**
  * 后台「设置 → 系统设置」配置读写，严格对齐 Tigshop：
@@ -226,7 +227,7 @@ public class AdminSystemSettingController {
             Path dir = Paths.get(certDir).toAbsolutePath().normalize();
             Files.createDirectories(dir);
             Files.copy(file.getInputStream(), dir.resolve(name),
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             return R.fail("上传文件失败," + e.getMessage());
         }

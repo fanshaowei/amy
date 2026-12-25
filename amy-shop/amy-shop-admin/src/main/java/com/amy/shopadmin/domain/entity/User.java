@@ -10,6 +10,7 @@ import lombok.EqualsAndHashCode;
 
 import java.math.BigDecimal;
 import java.util.Map;
+import java.time.LocalDate;
 
 /** 会员 tigshop.user */
 @Data
@@ -27,7 +28,7 @@ public class User extends ShopBaseEntity {
     private String nickname;
     /** bcrypt(password_hash) */
     private String password;
-    private java.time.LocalDate birthday;
+    private LocalDate birthday;
     private BigDecimal balance;
     private BigDecimal frozenBalance;
     private Integer points;

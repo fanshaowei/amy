@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import com.baomidou.mybatisplus.annotation.TableField;
 
 /** 活动表 tigshop.promotion（优惠券创建/更新/删除时由 CouponService 同步） */
 @Data
@@ -25,7 +26,7 @@ public class Promotion extends ShopBaseEntity {
     private Integer shopId;
     private Integer relationId;
     /** 活动范围：0 全部商品，3 指定商品，4 不含以下商品 */
-    @com.baomidou.mybatisplus.annotation.TableField("`range`")
+    @TableField("`range`")
     private Integer range;
     /** [JSON] 活动范围相关信息 */
     private String rangeData;

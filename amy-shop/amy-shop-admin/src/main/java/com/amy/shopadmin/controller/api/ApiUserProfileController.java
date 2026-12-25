@@ -13,6 +13,12 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.*;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * 前台会员中心 - 会员资料/安全/等级/历史/收藏店铺（对齐 Tigshop api/user/user/*）。
@@ -92,7 +98,7 @@ public class ApiUserProfileController {
         if (body.containsKey("mobile")) user.setMobile(str(body.get("mobile")));
         if (body.containsKey("wechat_img")) user.setWechatImg(str(body.get("wechat_img")));
         if (body.containsKey("birthday") && str(body.get("birthday")) != null && !str(body.get("birthday")).isEmpty()) {
-            try { user.setBirthday(java.time.LocalDate.parse(str(body.get("birthday")))); } catch (Exception ignored) {}
+            try { user.setBirthday(LocalDate.parse(str(body.get("birthday")))); } catch (Exception ignored) {}
         }
         return R.ok(userMapper.updateById(user) > 0);
     }
@@ -242,7 +248,7 @@ public class ApiUserProfileController {
             "/sendMobileCodeByModifyMobile", "/sendEmailCodeByEmailValidate", "/sendEmailCodeByModifyEmail"})
     public R<Boolean> sendCode(@RequestHeader(value = "Authorization", required = false) String auth,
                                @RequestBody(required = false) Map<String, Object> body,
-                               org.springframework.web.bind.annotation.RequestMapping reqMapping) {
+                               RequestMapping reqMapping) {
         Integer userId = uid(auth);
         if (userId == null) return R.fail(401, "请先登录");
         if (body == null) body = new HashMap<>();
@@ -341,19 +347,19 @@ public class ApiUserProfileController {
     }
 
     /** 对齐 PHP：sku 最低价（>0）优先作为展示价 */
-    private java.math.BigDecimal resolveProductPrice(Product p) {
-        if (p == null) return java.math.BigDecimal.ZERO;
+    private BigDecimal resolveProductPrice(Product p) {
+        if (p == null) return BigDecimal.ZERO;
         if (p.getProductId() != null) {
             List<ProductSku> skus = productSkuMapper.selectList(Wrappers.<ProductSku>lambdaQuery()
                     .eq(ProductSku::getProductId, p.getProductId()));
-            java.math.BigDecimal min = null;
+            BigDecimal min = null;
             for (ProductSku s : skus) {
                 if (s.getSkuPrice() != null && s.getSkuPrice().signum() > 0
                         && (min == null || s.getSkuPrice().compareTo(min) < 0)) min = s.getSkuPrice();
             }
             if (min != null) return min;
         }
-        return p.getProductPrice() == null ? java.math.BigDecimal.ZERO : p.getProductPrice();
+        return p.getProductPrice() == null ? BigDecimal.ZERO : p.getProductPrice();
     }
 
     /** 删除最近浏览 /user/user/delHistoryProduct */
@@ -388,9 +394,9 @@ public class ApiUserProfileController {
                                                  @RequestParam(required = false, defaultValue = "10") Integer size) {
         Integer userId = uid(auth);
         if (userId == null) return R.fail(401, "请先登录");
-        com.baomidou.mybatisplus.extension.plugins.pagination.Page<CollectShop> pg =
-                new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(page, size);
-        com.baomidou.mybatisplus.extension.plugins.pagination.Page<CollectShop> res =
+        Page<CollectShop> pg =
+                new Page<>(page, size);
+        Page<CollectShop> res =
                 collectShopMapper.selectPage(pg, Wrappers.<CollectShop>lambdaQuery().eq(CollectShop::getUserId, userId));
         return R.ok(mapOf("records", res.getRecords(), "total", res.getTotal()));
     }
@@ -408,10 +414,10 @@ public class ApiUserProfileController {
     }
 
     /** 当前请求命中的映射路径（多路径映射时用于区分 event） */
-    private String currentPath(org.springframework.web.bind.annotation.RequestMapping mapping) {
+    private String currentPath(RequestMapping mapping) {
         try {
-            return org.springframework.web.context.request.RequestContextHolder
-                    .getRequestAttributes() instanceof org.springframework.web.context.request.ServletRequestAttributes sa
+            return RequestContextHolder
+                    .getRequestAttributes() instanceof ServletRequestAttributes sa
                     ? sa.getRequest().getRequestURI() : "";
         } catch (Exception e) {
             return "";
@@ -429,7 +435,7 @@ public class ApiUserProfileController {
         return ids;
     }
 
-    private static double nvl(java.math.BigDecimal b) { return b == null ? 0 : b.doubleValue(); }
+    private static double nvl(BigDecimal b) { return b == null ? 0 : b.doubleValue(); }
     private static String str(Object o) { return o == null ? null : o.toString(); }
 
     /** 对齐 PHP User::getDimUsernameAttr：首字符 + *** + 末字符 */

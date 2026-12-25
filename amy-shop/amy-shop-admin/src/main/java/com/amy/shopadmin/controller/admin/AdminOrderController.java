@@ -179,7 +179,7 @@ public class AdminOrderController extends BaseController {
     @RequiresPermissions("shop:order:query")
     @GetMapping("/orderLog/list")
     public R<TableDataInfo> orderLog(@RequestParam Integer orderId) {
-        java.util.List<OrderLog> logs = orderService.logs(orderId);
+        List<OrderLog> logs = orderService.logs(orderId);
         return R.ok(new TableDataInfo(logs, logs.size()));
     }
 

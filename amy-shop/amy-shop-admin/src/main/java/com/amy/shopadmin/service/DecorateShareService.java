@@ -17,6 +17,7 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.net.URI;
 
 /**
  * 装修模板分享与导入，对齐 Tigshop service/admin/decorate/DecorateShareService.php：
@@ -89,7 +90,7 @@ public class DecorateShareService {
         String text = URLDecoder.decode(url.trim(), StandardCharsets.UTF_8);
         Map<String, String> params = new LinkedHashMap<>();
         try {
-            java.net.URI uri = new URL(text).toURI();
+            URI uri = new URL(text).toURI();
             String query = uri.getRawQuery();
             if (query != null) {
                 for (String pair : query.split("&")) {

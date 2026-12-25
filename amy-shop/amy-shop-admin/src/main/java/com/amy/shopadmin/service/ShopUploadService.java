@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Set;
+import java.util.Random;
 
 /**
  * 会员端图片上传：本地落盘，访问走 {@code /api/common/upload/**}。
@@ -109,7 +110,7 @@ public class ShopUploadService {
 
     private static String randomCode(int len) {
         StringBuilder sb = new StringBuilder(len);
-        java.util.Random random = new java.util.Random();
+        Random random = new Random();
         for (int i = 0; i < len; i++) {
             sb.append(RANDOM_CHARS.charAt(random.nextInt(RANDOM_CHARS.length())));
         }

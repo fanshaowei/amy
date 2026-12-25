@@ -58,6 +58,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.amy.shopadmin.domain.entity.OrderItem;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import java.util.HashSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** 前台商品浏览（uniapp）：对齐 /product/product/* */
 @RequiredArgsConstructor
@@ -94,7 +99,7 @@ public class ApiProductController {
                                          @RequestParam(required = false) String sn) {
         Integer productId = id;
         if ((productId == null || productId <= 0) && sn != null && !sn.isEmpty()) {
-            Product bySn = productService.getOne(com.baomidou.mybatisplus.core.toolkit.Wrappers
+            Product bySn = productService.getOne(Wrappers
                     .<Product>lambdaQuery().eq(Product::getProductSn, sn));
             if (bySn == null) return R.fail("商品不存在");
             productId = bySn.getProductId();
@@ -271,12 +276,12 @@ public class ApiProductController {
     private List<Map<String, Object>> parseDescArr(String html) {
         List<Map<String, Object>> result = new ArrayList<>();
         if (html == null || html.isEmpty()) return result;
-        java.util.regex.Pattern imgPattern = java.util.regex.Pattern
-                .compile("<img.*?src=[\"']+(.*?)[\"']+", java.util.regex.Pattern.CASE_INSENSITIVE);
+        Pattern imgPattern = Pattern
+                .compile("<img.*?src=[\"']+(.*?)[\"']+", Pattern.CASE_INSENSITIVE);
         for (String part : html.split("<div data-division=1></div>", -1)) {
             Map<String, Object> row = new LinkedHashMap<>();
             if (part.contains("desc-pic-item")) {
-                java.util.regex.Matcher matcher = imgPattern.matcher(part);
+                Matcher matcher = imgPattern.matcher(part);
                 row.put("type", "pic");
                 row.put("pic", matcher.find() ? matcher.group(1) : "");
             } else {
@@ -582,7 +587,7 @@ public class ApiProductController {
     public R<Map<String, Object>> getProductAmount(@RequestParam Integer id,
                                                    @RequestBody List<Map<String, Object>> sku_item) {
         int count = 0;
-        java.math.BigDecimal total = java.math.BigDecimal.ZERO;
+        BigDecimal total = BigDecimal.ZERO;
         if (sku_item != null) {
             for (Map<String, Object> item : sku_item) {
                 Integer skuId = toInt(item.get("sku_id"));
@@ -590,8 +595,8 @@ public class ApiProductController {
                 Map<String, Object> detail = productService.getProductSkuDetail(id, skuId);
                 if (detail != null) {
                     count += num;
-                    java.math.BigDecimal price = (java.math.BigDecimal) detail.get("price");
-                    total = total.add(price.multiply(java.math.BigDecimal.valueOf(num)));
+                    BigDecimal price = (BigDecimal) detail.get("price");
+                    total = total.add(price.multiply(BigDecimal.valueOf(num)));
                 }
             }
         }
@@ -627,7 +632,7 @@ public class ApiProductController {
                 .eq(Coupon::getIsDelete, 0)
                 .and(w -> w.and(q -> q.le(Coupon::getUseStartDate, now).ge(Coupon::getUseEndDate, now))
                         .or().eq(Coupon::getSendType, 0)));
-        java.util.Set<Integer> receivedIds = new java.util.HashSet<>();
+        Set<Integer> receivedIds = new HashSet<>();
         if (userId != null) {
             List<UserCoupon> userCoupons = userCouponMapper.selectList(new LambdaQueryWrapper<UserCoupon>()
                     .eq(UserCoupon::getUserId, userId)
@@ -791,7 +796,7 @@ public class ApiProductController {
         m.put("shopId", c.getShopId());
         // 规格信息取自订单项
         if (c.getOrderItemId() != null && c.getOrderItemId() > 0) {
-            com.amy.shopadmin.domain.entity.OrderItem orderItem = orderItemMapper.selectById(c.getOrderItemId());
+            OrderItem orderItem = orderItemMapper.selectById(c.getOrderItemId());
             if (orderItem != null) {
                 m.put("skuId", orderItem.getSkuId());
                 List<Map<String, Object>> skuData = new ArrayList<>();

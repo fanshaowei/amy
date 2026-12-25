@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.math.BigDecimal;
 
 /** 后台商品属性 */
 @RequiredArgsConstructor
@@ -62,7 +63,7 @@ public class ProductAttributesController extends BaseController {
         switch (field) {
             case "attr_name" -> entity.setAttrName(val);
             case "attr_value" -> entity.setAttrValue(val);
-            case "attr_price" -> entity.setAttrPrice(new java.math.BigDecimal(val));
+            case "attr_price" -> entity.setAttrPrice(new BigDecimal(val));
             default -> { return R.fail("field 参数错误"); }
         }
         return R.ok(mapper.updateById(entity) > 0);

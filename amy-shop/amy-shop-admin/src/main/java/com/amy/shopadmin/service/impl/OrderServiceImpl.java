@@ -32,6 +32,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 订单核心服务实现：对齐 Tigshop 的订单状态机与写库流程。
@@ -104,11 +105,11 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         if (rows == null || rows.isEmpty()) return;
         List<Integer> orderIds = rows.stream().map(Order::getOrderId).filter(Objects::nonNull).toList();
         Map<Integer, List<OrderItem>> itemsMap = orderMapper.selectOrderItemsByOrderIds(orderIds).stream()
-                .collect(java.util.stream.Collectors.groupingBy(OrderItem::getOrderId));
+                .collect(Collectors.groupingBy(OrderItem::getOrderId));
         List<Integer> userIds = rows.stream().map(Order::getUserId).filter(Objects::nonNull).distinct().toList();
         Map<Integer, User> userMap = userIds.isEmpty() ? Map.of()
                 : userMapper.selectBatchIds(userIds).stream()
-                .collect(java.util.stream.Collectors.toMap(User::getUserId, u -> u, (a, b) -> a));
+                .collect(Collectors.toMap(User::getUserId, u -> u, (a, b) -> a));
         Map<Integer, Paylog> paylogMap = new HashMap<>();
         for (Paylog p : paylogMapper.selectList(Wrappers.<Paylog>lambdaQuery()
                 .in(Paylog::getOrderId, orderIds).eq(Paylog::getPayStatus, 1)
@@ -944,10 +945,10 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
         Map<Integer, Order> orderMap = orderIds.isEmpty() ? Map.of()
                 : orderMapper.selectBatchIds(orderIds).stream()
-                .collect(java.util.stream.Collectors.toMap(Order::getOrderId, o -> o, (a, b) -> a));
+                .collect(Collectors.toMap(Order::getOrderId, o -> o, (a, b) -> a));
         Map<Integer, User> userMap = userIds.isEmpty() ? Map.of()
                 : userMapper.selectBatchIds(userIds).stream()
-                .collect(java.util.stream.Collectors.toMap(User::getUserId, u -> u, (a, b) -> a));
+                .collect(Collectors.toMap(User::getUserId, u -> u, (a, b) -> a));
 
         List<AftersalesItem> asItems = aftersaleIds.isEmpty() ? List.of()
                 : aftersalesItemMapper.selectList(Wrappers.<AftersalesItem>lambdaQuery()
@@ -956,7 +957,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                 .filter(id -> id != null && id > 0).distinct().toList();
         Map<Integer, OrderItem> orderItemMap = orderItemIds.isEmpty() ? Map.of()
                 : orderItemMapper.selectBatchIds(orderItemIds).stream()
-                .collect(java.util.stream.Collectors.toMap(OrderItem::getItemId, i -> i, (a, b) -> a));
+                .collect(Collectors.toMap(OrderItem::getItemId, i -> i, (a, b) -> a));
         Map<Integer, List<Map<String, Object>>> itemsByAs = new HashMap<>();
         for (AftersalesItem asItem : asItems) {
             OrderItem oi = asItem.getOrderItemId() == null ? null : orderItemMap.get(asItem.getOrderItemId());

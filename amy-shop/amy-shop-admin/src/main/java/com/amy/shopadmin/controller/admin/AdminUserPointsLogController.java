@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 
 /** 后台会员积分日志（对齐 Tigshop adminapi user/userPointsLog） */
 @RequiredArgsConstructor
@@ -39,7 +40,7 @@ public class AdminUserPointsLogController extends BaseController {
         if (keyword != null && !keyword.trim().isEmpty()) {
             String k = keyword.trim();
             // 先按用户名/手机查到 user_id
-            List<User> users = userMapper.selectList(com.baomidou.mybatisplus.core.toolkit.Wrappers.<User>lambdaQuery()
+            List<User> users = userMapper.selectList(Wrappers.<User>lambdaQuery()
                     .like(User::getUsername, k).or().like(User::getMobile, k).or().like(User::getNickname, k));
             if (users.isEmpty()) {
                 return R.ok(new TableDataInfo(List.of(), 0));

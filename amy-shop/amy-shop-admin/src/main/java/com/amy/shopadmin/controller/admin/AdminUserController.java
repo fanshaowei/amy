@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.util.*;
+import org.springframework.util.StringUtils;
 
 /** 后台会员管理（对齐 Tigshop adminapi user/user） */
 @RequiredArgsConstructor
@@ -274,14 +275,14 @@ public class AdminUserController extends BaseController {
         if (fromTag == 3) {
             QueryWrapper<UserGrowthPointsLog> q = new QueryWrapper<UserGrowthPointsLog>()
                     .eq("user_id", id).orderBy(true, asc, column);
-            if (org.springframework.util.StringUtils.hasText(keyword)) q.like("change_desc", keyword);
+            if (StringUtils.hasText(keyword)) q.like("change_desc", keyword);
             Page<UserGrowthPointsLog> rp = growthPointsLogMapper.selectPage(new Page<>(page, size), q);
             records = rp.getRecords();
             total = rp.getTotal();
         } else if (fromTag == 4) {
             QueryWrapper<UserPointsLog> q = new QueryWrapper<UserPointsLog>()
                     .eq("user_id", id).orderBy(true, asc, column);
-            if (org.springframework.util.StringUtils.hasText(keyword)) q.like("change_desc", keyword);
+            if (StringUtils.hasText(keyword)) q.like("change_desc", keyword);
             Page<UserPointsLog> rp = pointsLogMapper.selectPage(new Page<>(page, size), q);
             records = rp.getRecords();
             total = rp.getTotal();
@@ -290,7 +291,7 @@ public class AdminUserController extends BaseController {
                     .eq("user_id", id).orderBy(true, asc, column);
             if (fromTag == 1) q.gt("balance", 0);
             if (fromTag == 2) q.gt("frozen_balance", 0);
-            if (org.springframework.util.StringUtils.hasText(keyword)) q.like("change_desc", keyword);
+            if (StringUtils.hasText(keyword)) q.like("change_desc", keyword);
             Page<UserBalanceLog> rp = balanceLogMapper.selectPage(new Page<>(page, size), q);
             records = rp.getRecords();
             total = rp.getTotal();

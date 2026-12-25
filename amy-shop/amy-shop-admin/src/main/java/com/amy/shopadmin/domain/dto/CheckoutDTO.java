@@ -5,6 +5,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 /**
  * 结算/下单请求参数（对齐 Tigshop Check.submit / index / update / updateCoupon 的 request()->only 字段）
@@ -43,6 +44,6 @@ public class CheckoutDTO {
     /** 支付方式编码：wechat/alipay/offline 等 */
     private String payCode;
     /** 下单来源设备（由 Controller 从 X-Client-Type 请求头写入，对齐 PHP Util::getClientType） */
-    @com.fasterxml.jackson.annotation.JsonIgnore
+    @JsonIgnore
     private String orderSource;
 }

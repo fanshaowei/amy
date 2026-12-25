@@ -338,14 +338,14 @@ public class ApiHomeController {
                 childrenByParent.computeIfAbsent(parentId, k -> new ArrayList<>()).add(row.getCategoryId());
             }
         }
-        java.util.Set<Integer> collected = new LinkedHashSet<>();
+        Set<Integer> collected = new LinkedHashSet<>();
         collectCategoryIds(categoryId, childrenByParent, collected);
         if (collected.isEmpty()) collected.add(categoryId);
         return new ArrayList<>(collected);
     }
 
     private void collectCategoryIds(Integer categoryId, Map<Integer, List<Integer>> childrenByParent,
-                                    java.util.Set<Integer> collected) {
+                                    Set<Integer> collected) {
         if (categoryId == null || !collected.add(categoryId)) return;
         for (Integer child : childrenByParent.getOrDefault(categoryId, List.of())) {
             collectCategoryIds(child, childrenByParent, collected);

@@ -18,6 +18,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.Random;
 
 /** 会员服务实现 */
 @RequiredArgsConstructor
@@ -240,7 +241,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
     private String randomCode(int len) {
         StringBuilder sb = new StringBuilder();
-        java.util.Random r = new java.util.Random();
+        Random r = new Random();
         for (int i = 0; i < len; i++) {
             sb.append((char) ('0' + r.nextInt(10)));
         }

@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 
 /** 后台站内信（对齐 Tigshop adminapi user/userMessageLog） */
 @RequiredArgsConstructor
@@ -80,7 +81,7 @@ public class AdminUserMessageLogController extends BaseController {
         upd.setMessageLogId(id);
         upd.setIsRecall(1);
         messageLogMapper.updateById(upd);
-        messageMapper.delete(com.baomidou.mybatisplus.core.toolkit.Wrappers.<UserMessage>lambdaQuery()
+        messageMapper.delete(Wrappers.<UserMessage>lambdaQuery()
                 .eq(UserMessage::getMessageLogId, id));
         return R.ok(true);
     }
@@ -89,7 +90,7 @@ public class AdminUserMessageLogController extends BaseController {
     @Log(title = "站内信-del", businessType = BusinessType.DELETE)
     @PostMapping("/del")
     public R<Boolean> del(@RequestParam(defaultValue = "0") Integer id) {
-        messageMapper.delete(com.baomidou.mybatisplus.core.toolkit.Wrappers.<UserMessage>lambdaQuery()
+        messageMapper.delete(Wrappers.<UserMessage>lambdaQuery()
                 .eq(UserMessage::getMessageLogId, id));
         return R.ok(messageLogMapper.deleteById(id) > 0);
     }
@@ -101,7 +102,7 @@ public class AdminUserMessageLogController extends BaseController {
         if (ids == null || ids.isEmpty()) return R.fail("未选择项目");
         if ("del".equals(type)) {
             for (Integer id : ids) {
-                messageMapper.delete(com.baomidou.mybatisplus.core.toolkit.Wrappers.<UserMessage>lambdaQuery()
+                messageMapper.delete(Wrappers.<UserMessage>lambdaQuery()
                         .eq(UserMessage::getMessageLogId, id));
             }
             messageLogMapper.deleteBatchIds(ids);

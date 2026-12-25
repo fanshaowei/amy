@@ -13,6 +13,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
+import com.amy.shopadmin.domain.entity.UserBalanceLog;
+import com.amy.shopadmin.mapper.UserBalanceLogMapper;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 
 /**
  * 前台会员中心 - 积分/收藏/站内信/留言/发票/企业认证/签到（对齐 Tigshop api/user/*）。
@@ -34,7 +38,7 @@ public class ApiUserMiscController {
     private final OrderMapper orderMapper;
     private final UserCompanyMapper userCompanyMapper;
     private final SignMapper signMapper;
-    private final com.amy.shopadmin.mapper.UserBalanceLogMapper balanceLogMapper;
+    private final UserBalanceLogMapper balanceLogMapper;
 
     private Integer uid(String auth) { return tokenService.getUserIdFromHeader(auth); }
 
@@ -46,7 +50,7 @@ public class ApiUserMiscController {
         Integer userId = uid(auth);
         if (userId == null) return R.fail(401, "请先登录");
         Page<UserBalanceLog> pg = new Page<>(page, size);
-        Page<UserBalanceLog> res = balanceLogMapper.selectPage(pg, Wrappers.<com.amy.shopadmin.domain.entity.UserBalanceLog>lambdaQuery()
+        Page<UserBalanceLog> res = balanceLogMapper.selectPage(pg, Wrappers.<UserBalanceLog>lambdaQuery()
                         .eq(UserBalanceLog::getUserId, userId)
                         .orderByDesc(UserBalanceLog::getChangeTime));
         // 对齐 PHP UserBalanceLog 模型：append change_type_name、change_time 格式化为 yyyy-MM-dd HH:mm:ss
@@ -136,19 +140,19 @@ public class ApiUserMiscController {
     }
 
     /** 对齐 PHP CollectProductService：sku_min_price > 0 时用 SKU 最低价，否则商品价 */
-    private java.math.BigDecimal resolveProductPrice(Product p) {
-        if (p == null) return java.math.BigDecimal.ZERO;
+    private BigDecimal resolveProductPrice(Product p) {
+        if (p == null) return BigDecimal.ZERO;
         if (p.getProductId() != null) {
             List<ProductSku> skus = productSkuMapper.selectList(Wrappers.<ProductSku>lambdaQuery()
                     .eq(ProductSku::getProductId, p.getProductId()));
-            java.math.BigDecimal min = null;
+            BigDecimal min = null;
             for (ProductSku s : skus) {
                 if (s.getSkuPrice() != null && s.getSkuPrice().signum() > 0
                         && (min == null || s.getSkuPrice().compareTo(min) < 0)) min = s.getSkuPrice();
             }
             if (min != null) return min;
         }
-        return p.getProductPrice() == null ? java.math.BigDecimal.ZERO : p.getProductPrice();
+        return p.getProductPrice() == null ? BigDecimal.ZERO : p.getProductPrice();
     }
 
     @PostMapping("/api/user/collectProduct/save")
@@ -506,7 +510,7 @@ public class ApiUserMiscController {
                     created.setCompanyBank(strOfAny(data, "company_bank", "companyBank"));
                     created.setCompanyAccount(strOfAny(data, "company_account", "companyAccount"));
                     created.setInvoiceContent(strOfAny(data, "invoice_content", "invoiceContent"));
-                    created.setAmount(new java.math.BigDecimal(strOr(data, "0.00", "amount", "amount")));
+                    created.setAmount(new BigDecimal(strOr(data, "0.00", "amount", "amount")));
                     created.setMobile(strOfAny(data, "mobile", "mobile"));
                     created.setEmail(strOfAny(data, "email", "email"));
                     created.setStatus(0);
@@ -547,7 +551,7 @@ public class ApiUserMiscController {
             if (!amountStr.matches("^\\d{1,15}(\\.\\d{1,2})?$")) {
                 throw new IllegalStateException("发票金额格式错误");
             }
-            java.math.BigDecimal amount = new java.math.BigDecimal(amountStr);
+            BigDecimal amount = new BigDecimal(amountStr);
             int invoiceType = intValOr(b, 1, "invoiceType", "invoice_type");
             int titleType = intValOr(b, 1, "titleType", "title_type");
             String companyName = strOr(b, "", "companyName", "company_name");
@@ -677,7 +681,7 @@ public class ApiUserMiscController {
         String s = String.valueOf(obj).trim();
         if (s.isEmpty()) return new LinkedHashMap<>();
         try {
-            Object parsed = new com.fasterxml.jackson.databind.ObjectMapper().readValue(s, Object.class);
+            Object parsed = new ObjectMapper().readValue(s, Object.class);
             if (parsed instanceof Map<?, ?> m) {
                 Map<String, Object> out = new LinkedHashMap<>();
                 for (Map.Entry<?, ?> e : m.entrySet()) out.put(String.valueOf(e.getKey()), e.getValue());
@@ -747,11 +751,11 @@ public class ApiUserMiscController {
     public R<Map<String, Object>> signIn(@RequestHeader(value = "Authorization", required = false) String auth) {
         Integer userId = uid(auth);
         if (userId == null) return R.fail(401, "请先登录");
-        String today = java.time.LocalDate.now().toString();
+        String today = LocalDate.now().toString();
         Sign latest = signMapper.selectOne(Wrappers.<Sign>lambdaQuery()
                 .eq(Sign::getUserId, userId).orderByDesc(Sign::getAddTime).last("limit 1"));
         if (latest != null && latest.getAddTime() != null
-                && java.time.LocalDate.ofEpochDay(latest.getAddTime() / 86400L).toString().equals(today)) {
+                && LocalDate.ofEpochDay(latest.getAddTime() / 86400L).toString().equals(today)) {
             return R.ok(mapOf("success", 0, "message", "今日已签到"));
         }
         int num = latest == null || latest.getSignNum() == null ? 1 : latest.getSignNum() + 1;

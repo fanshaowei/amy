@@ -20,6 +20,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.time.Instant;
+import java.time.ZoneId;
 
 /**
  * 提交订单页结算服务实现：对齐 Tigshop PHP Check / OrderCheckService / CartService / UserAddressService。
@@ -1825,7 +1827,7 @@ public class OrderCheckServiceImpl implements IOrderCheckService {
 
     private String formatTime(Integer ts) {
         if (ts == null || ts <= 0) return "";
-        return TIME_FMT.format(java.time.Instant.ofEpochSecond(ts).atZone(java.time.ZoneId.systemDefault()));
+        return TIME_FMT.format(Instant.ofEpochSecond(ts).atZone(ZoneId.systemDefault()));
     }
 
     private int configInt(String code, int def) {
