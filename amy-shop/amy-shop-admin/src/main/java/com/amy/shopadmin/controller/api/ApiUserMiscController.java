@@ -8,6 +8,7 @@ import com.amy.shopadmin.service.ShopOrderViewService;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -44,13 +45,25 @@ public class ApiUserMiscController {
                                               @RequestParam(required = false, defaultValue = "15") Integer size) {
         Integer userId = uid(auth);
         if (userId == null) return R.fail(401, "请先登录");
-        com.baomidou.mybatisplus.extension.plugins.pagination.Page<com.amy.shopadmin.domain.entity.UserBalanceLog> pg =
-                new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(page, size);
-        com.baomidou.mybatisplus.extension.plugins.pagination.Page<com.amy.shopadmin.domain.entity.UserBalanceLog> res =
-                balanceLogMapper.selectPage(pg, Wrappers.<com.amy.shopadmin.domain.entity.UserBalanceLog>lambdaQuery()
-                        .eq(com.amy.shopadmin.domain.entity.UserBalanceLog::getUserId, userId)
-                        .orderByDesc(com.amy.shopadmin.domain.entity.UserBalanceLog::getChangeTime));
-        return R.ok(mapOf("records", res.getRecords(), "total", res.getTotal()));
+        Page<UserBalanceLog> pg = new Page<>(page, size);
+        Page<UserBalanceLog> res = balanceLogMapper.selectPage(pg, Wrappers.<com.amy.shopadmin.domain.entity.UserBalanceLog>lambdaQuery()
+                        .eq(UserBalanceLog::getUserId, userId)
+                        .orderByDesc(UserBalanceLog::getChangeTime));
+        // 对齐 PHP UserBalanceLog 模型：append change_type_name、change_time 格式化为 yyyy-MM-dd HH:mm:ss
+        List<Map<String, Object>> records = new ArrayList<>();
+        Map<Integer, String> changeTypeName = Map.of(1, "增加", 2, "减少", 99, "其他");
+        for (UserBalanceLog log : res.getRecords()) {
+            records.add(mapOf(
+                    "log_id", log.getLogId(),
+                    "change_type", log.getChangeType(),
+                    "change_type_name", changeTypeName.getOrDefault(log.getChangeType(), ""),
+                    "change_time", ShopOrderViewService.formatTime(log.getChangeTime()),
+                    "change_desc", log.getChangeDesc() == null ? "" : log.getChangeDesc(),
+                    "balance", log.getBalance(),
+                    "frozen_balance", log.getFrozenBalance(),
+                    "after_balance", log.getAfterBalance()));
+        }
+        return R.ok(mapOf("records", records, "total", res.getTotal()));
     }
 
     // ===== 积分日志 user/pointsLog/list =====
@@ -254,9 +267,9 @@ public class ApiUserMiscController {
         qw.orderByDesc("id");
         Page<Feedback> pg = new Page<>(page, size);
         Page<Feedback> res = feedbackMapper.selectPage(pg, qw);
-        List<Map<String, Object>> records = new java.util.ArrayList<>();
+        List<Map<String, Object>> records = new ArrayList<>();
         for (Feedback f : res.getRecords()) {
-            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", f.getId());
             m.put("parentId", f.getParentId());
             m.put("userId", f.getUserId());
@@ -280,7 +293,7 @@ public class ApiUserMiscController {
                         .eq(Feedback::getParentId, f.getId())
                         .orderByDesc(Feedback::getId).last("limit 1"));
                 if (reply != null) {
-                    Map<String, Object> r = new java.util.LinkedHashMap<>();
+                    Map<String, Object> r = new LinkedHashMap<>();
                     r.put("id", reply.getId());
                     r.put("parentId", reply.getParentId());
                     r.put("username", reply.getUsername());
@@ -769,7 +782,7 @@ public class ApiUserMiscController {
         try { return Integer.valueOf(o.toString()); } catch (Exception e) { return null; }
     }
     private static String toJson(Object o) {
-        try { return new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(o); }
+        try { return new ObjectMapper().writeValueAsString(o); }
         catch (Exception e) { return String.valueOf(o); }
     }
     private static int now() { return (int) (System.currentTimeMillis() / 1000); }
