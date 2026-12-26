@@ -2,10 +2,12 @@ package com.amy.shopadmin.service.impl;
 
 import com.amy.shopadmin.common.ShopConfigStore;
 import com.amy.shopadmin.domain.dto.AftersaleApplyDTO;
+import com.amy.shopadmin.domain.dto.CartAddDTO;
 import com.amy.shopadmin.domain.dto.CheckoutDTO;
 import com.amy.shopadmin.domain.dto.OrderExportQueryDTO;
 import com.amy.shopadmin.domain.entity.*;
 import com.amy.shopadmin.mapper.*;
+import com.amy.shopadmin.service.ICartService;
 import com.amy.shopadmin.service.IOrderService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -48,6 +50,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
     private final OrderMapper orderMapper;
     private final OrderItemMapper orderItemMapper;
+    private final ICartService cartService;
     private final OrderAmountDetailMapper orderAmountDetailMapper;
     private final OrderCouponDetailMapper orderCouponDetailMapper;
     private final OrderLogMapper orderLogMapper;
@@ -651,6 +654,49 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         orderMapper.updateById(order);
         addLog(orderId, order.getOrderSn(), "取消订单", null, userId, order.getShopId());
         return true;
+    }
+
+    @Override
+    public Map<String, Object> buyAgain(Integer orderId, Integer userId) {
+        Order order = orderMapper.selectById(orderId);
+        if (order == null || userId == null || !Objects.equals(order.getUserId(), userId)
+                || (order.getIsDel() != null && order.getIsDel() == 1)) {
+            throw new IllegalStateException("订单不存在");
+        }
+        List<OrderItem> items = orderItemMapper.selectList(
+                Wrappers.<OrderItem>lambdaQuery().eq(OrderItem::getOrderId, orderId));
+        if (items.isEmpty()) {
+            throw new IllegalStateException("订单商品不存在");
+        }
+        // 逐项复用购物车加购逻辑（库存/上下架/限购校验均在其中）；单项失败不阻塞其它商品。
+        // 这里故意不整体加 @Transactional：子方法 addToCart 自身带事务，若在外部事务里 catch 异常
+        // 会把整个事务标记 rollback-only，最终提交时报 UnexpectedRollbackException。
+        int added = 0;
+        List<String> warnings = new ArrayList<>();
+        for (OrderItem item : items) {
+            if (item.getIsGift() != null && item.getIsGift() == 1) continue;
+            if (item.getProductType() != null && item.getProductType() == 3) continue;
+            if (item.getProductId() == null || item.getProductId() <= 0) continue;
+            CartAddDTO dto = new CartAddDTO();
+            dto.setId(item.getProductId());
+            dto.setSkuId(item.getSkuId() == null ? 0 : item.getSkuId());
+            dto.setNumber(item.getQuantity() == null || item.getQuantity() < 1 ? 1 : item.getQuantity());
+            dto.setType(1);
+            try {
+                cartService.addToCart(userId, dto);
+                added++;
+            } catch (IllegalStateException | IllegalArgumentException e) {
+                String name = item.getProductName() == null ? "订单商品" : item.getProductName();
+                warnings.add(name + "：" + e.getMessage());
+            }
+        }
+        if (added == 0) {
+            throw new IllegalStateException(warnings.isEmpty() ? "订单商品不存在" : warnings.get(0));
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("count", added);
+        result.put("warnings", warnings);
+        return result;
     }
 
     @Override

@@ -39,6 +39,7 @@ public class ApiUserProfileController {
     private final ProductSkuMapper productSkuMapper;
     private final CollectShopMapper collectShopMapper;
     private final UserBalanceLogMapper userBalanceLogMapper;
+    private final UserCouponMapper userCouponMapper;
     private final IUserService userCenterService;
     private final ShopUploadService uploadService;
 
@@ -67,6 +68,10 @@ public class ApiUserProfileController {
         d.put("email_validated", user.getEmailValidated());
         d.put("points", user.getPoints());
         d.put("growth_points", user.getGrowthPoints());
+        // 我的钱包「优惠券」数量：与 /api/user/coupon/list「我的优惠券」总数保持一致（含已使用/已过期/未开始）
+        Long couponCount = userCouponMapper.selectCount(Wrappers.<UserCoupon>lambdaQuery()
+                .eq(UserCoupon::getUserId, userId));
+        d.put("coupon", couponCount == null ? 0 : couponCount.intValue());
         d.put("balance", user.getBalance());
         d.put("frozen_balance", user.getFrozenBalance());
         d.put("total_balance", nvl(user.getBalance()) + nvl(user.getFrozenBalance()));

@@ -92,6 +92,9 @@ public interface IOrderService extends IService<Order> {
     /** 取消订单（校验状态 + 回退库存） */
     boolean cancelOrder(Integer orderId, Integer userId);
 
+    /** 再次购买：把订单商品重新加入购物车（返回 count 成功数量、warnings 未能加入的商品提示） */
+    Map<String, Object> buyAgain(Integer orderId, Integer userId);
+
     /** 软删除 */
     boolean delOrder(Integer orderId, Integer userId);
 

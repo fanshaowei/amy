@@ -82,6 +82,19 @@ public class ApiOrderController {
         return R.ok(orderService.delOrder(id, uid));
     }
 
+    /** 再次购买：将订单商品重新加入购物车（对齐 uniapp orderBuyAgain） */
+    @PostMapping("/buyAgain")
+    public R<Map<String, Object>> buyAgain(@RequestHeader(value = "Authorization", required = false) String auth,
+                                           @RequestParam Integer id) {
+        Integer uid = uid(auth);
+        if (uid == null) return R.fail(401, "请先登录");
+        try {
+            return R.ok(orderService.buyAgain(id, uid));
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            return R.fail(e.getMessage());
+        }
+    }
+
     @PostMapping("/confirmReceipt")
     public R<Boolean> confirmReceipt(@RequestHeader(value = "Authorization", required = false) String auth,
                                      @RequestParam Integer id) {

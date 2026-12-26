@@ -6,16 +6,21 @@ import com.amy.common.core.web.page.TableSupport;
 import com.amy.shopadmin.domain.entity.Brand;
 import com.amy.shopadmin.domain.entity.Category;
 import com.amy.shopadmin.domain.entity.Product;
+import com.amy.shopadmin.domain.entity.ProductSku;
+import com.amy.shopadmin.mapper.ProductSkuMapper;
 import com.amy.shopadmin.service.IBrandService;
 import com.amy.shopadmin.service.ICategoryService;
 import com.amy.shopadmin.service.IProductService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -38,6 +43,8 @@ public class ApiSearchController {
     private final IProductService productService;
     private final ICategoryService categoryService;
     private final IBrandService brandService;
+    private final ProductSkuMapper productSkuMapper;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     /** 搜索商品 /search/search/getProduct */
     @GetMapping("/search/getProduct")
@@ -64,8 +71,50 @@ public class ApiSearchController {
         productService.selectOnSaleList(result, query, keyword, categoryId, categoryIds, brandId,
                 null, mapSort(sort), "asc".equalsIgnoreCase(order) ? "asc" : "desc");
 
+        // 对齐 PHP ProductSearchService::getProductList：搜索商品附带 product_sku 与首个 SKU 的
+        // price/is_seckill/seckill_end_time（与 /product/product/list 同口径），否则前端卡片取不到 price 会显示 0.00
+        List<Product> records = result.getRecords();
+        Map<Integer, List<ProductSku>> skuMap = new HashMap<>();
+        if (!records.isEmpty()) {
+            List<Integer> productIds = new ArrayList<>();
+            for (Product product : records) {
+                if (product.getProductId() != null) productIds.add(product.getProductId());
+            }
+            if (!productIds.isEmpty()) {
+                List<ProductSku> skus = productSkuMapper.selectList(new LambdaQueryWrapper<ProductSku>()
+                        .in(ProductSku::getProductId, productIds)
+                        .orderByAsc(ProductSku::getSkuId));
+                for (ProductSku sku : skus) {
+                    skuMap.computeIfAbsent(sku.getProductId(), k -> new ArrayList<>()).add(sku);
+                }
+            }
+        }
+        List<Map<String, Object>> recordList = new ArrayList<>(records.size());
+        for (Product product : records) {
+            Map<String, Object> row = objectMapper.convertValue(product,
+                    new TypeReference<LinkedHashMap<String, Object>>() {
+                    });
+            row.remove("params");
+            List<ProductSku> skus = skuMap.getOrDefault(product.getProductId(), List.of());
+            Integer firstSkuId = skus.isEmpty() ? 0 : skus.get(0).getSkuId();
+            Map<String, Object> availability = productService.getProductSkuDetail(product.getProductId(), firstSkuId);
+            row.put("price", availability == null ? product.getProductPrice() : availability.get("price"));
+            row.put("is_seckill", availability == null ? 0 : availability.getOrDefault("is_seckill", 0));
+            row.put("seckill_end_time", availability == null ? "" : availability.getOrDefault("seckill_end_time", ""));
+            List<Map<String, Object>> skuPayload = new ArrayList<>(skus.size());
+            for (ProductSku sku : skus) {
+                Map<String, Object> skuRow = objectMapper.convertValue(sku,
+                        new TypeReference<LinkedHashMap<String, Object>>() {
+                        });
+                skuRow.remove("params");
+                skuPayload.add(skuRow);
+            }
+            row.put("productSku", skuPayload);
+            recordList.add(row);
+        }
+
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("records", result.getRecords());
+        data.put("records", recordList);
         data.put("total", result.getTotal());
         return R.ok(data);
     }

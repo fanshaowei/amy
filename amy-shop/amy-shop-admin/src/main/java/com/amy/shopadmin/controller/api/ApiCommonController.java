@@ -3,6 +3,7 @@ package com.amy.shopadmin.controller.api;
 import com.amy.common.core.domain.R;
 import com.amy.shopadmin.common.ShopConfigStore;
 import com.amy.shopadmin.common.ShopDecorateStore;
+import com.amy.shopadmin.common.ShopQrCodeService;
 import com.amy.shopadmin.domain.entity.AreaCode;
 import com.amy.shopadmin.mapper.AreaCodeMapper;
 import com.amy.shopadmin.service.ShopUploadService;
@@ -47,6 +48,7 @@ public class ApiCommonController {
     private final ShopDecorateStore decorateStore;
     private final AreaCodeMapper areaCodeMapper;
     private final ShopUploadService uploadService;
+    private final ShopQrCodeService qrCodeService;
 
     /**
      * 基础配置 /common/config/initConfigSettings（= /common/config/base）
@@ -195,6 +197,33 @@ public class ApiCommonController {
                 .contentType(type)
                 .cacheControl(CacheControl.maxAge(7, TimeUnit.DAYS))
                 .body(new FileSystemResource(path));
+    }
+
+    /**
+     * 工具-二维码 /common/util/qrCode?url=
+     * 对齐 Util::qrCode：返回 PNG 二维码 base64（data:image/png;base64,...）
+     */
+    @GetMapping("/util/qrCode")
+    public R<String> qrCode(@RequestParam(value = "url", required = false) String url) {
+        try {
+            return R.ok(qrCodeService.qrCode(url));
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            return R.fail(e.getMessage());
+        }
+    }
+
+    /**
+     * 工具-小程序码 /common/util/miniCode?path=&id=
+     * 对齐 Util::getMiniProgramCode → WechatOAuthService::getMiniCode
+     */
+    @GetMapping("/util/miniCode")
+    public R<String> miniCode(@RequestParam(value = "path", required = false, defaultValue = "") String path,
+                              @RequestParam(value = "id", required = false, defaultValue = "0") Integer id) {
+        try {
+            return R.ok(qrCodeService.miniCode(path, id == null ? 0 : id));
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            return R.fail(e.getMessage());
+        }
     }
 
     /** 统计日志 /common/log：对齐 Log::index，当前只接收并返回成功（不阻塞前台渲染） */
